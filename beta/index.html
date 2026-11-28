@@ -3137,7 +3137,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.55.0-beta';
+  const APP_VERSION_ = 'v1.55.1-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -10223,9 +10223,17 @@
     const s = new Date(bizToday_()); s.setDate(s.getDate() - 6);
     return ncr_.from === ymd_(s) ? 'w' : 'm';
   }
+  function ncrPresetPick_(p){
+    if(!p) return;
+    ncrPreset_(p);
+    const f = document.getElementById('ncrFrom'), t = document.getElementById('ncrTo');
+    if(f) f.value = ncr_.from;
+    if(t) t.value = ncr_.to;
+  }
   function ncrApply_(){
     const g = function(id){ const e = document.getElementById(id); return e ? e.value : null; };
-    if(g('ncrPreset') != null) ncrPreset_(g('ncrPreset'));
+    if(g('ncrFrom')) ncr_.from = g('ncrFrom');
+    if(g('ncrTo')) ncr_.to = g('ncrTo');
     if(g('ncrRep') != null) ncr_.rep = g('ncrRep');
     ncrLoad_();
   }
@@ -10239,7 +10247,9 @@
     const box = document.getElementById('dlBody'); if(!box) return;
     const curPreset = ncrCurPreset_();
     let h = '<div class="ddFil">' +
-      ddSelectHtml_('الفترة', 'ncrPreset', [['d', 'اليوم'], ['w', 'الأسبوع'], ['m', 'الشهر']], curPreset) +
+      '<label>من<input type="date" id="ncrFrom" value="' + escapeHtml(ncr_.from) + '"></label>' +
+      '<label>لـ<input type="date" id="ncrTo" value="' + escapeHtml(ncr_.to) + '"></label>' +
+      '<label>فترة جاهزة<select id="ncrPreset" onchange="ncrPresetPick_(this.value)"><option value="">اختار...</option><option value="d"' + (curPreset === 'd' ? ' selected' : '') + '>اليوم</option><option value="w"' + (curPreset === 'w' ? ' selected' : '') + '>آخر أسبوع</option><option value="m"' + (curPreset === 'm' ? ' selected' : '') + '>الشهر ده</option></select></label>' +
       ddSelectHtml_('المندوب', 'ncrRep', [['', 'كل المناديب']].concat((state.repOptions || []).map(function(n){ return [n, n]; })), ncr_.rep) +
       '<button type="button" class="primary" onclick="ncrApply_()">تطبيق</button></div>';
     const rows = ncr_.rows || [];
@@ -10304,7 +10314,8 @@
   function ncrCustRender_(rows, visitsCount){
     const orders = rows.filter(function(r){ return r.kind === 'طلبية'; }).length;
     const collected = rows.filter(function(r){ return r.kind === 'تحصيل'; }).reduce(function(s, r){ return s + (Number(r.amount) || 0); }, 0);
-    let h = '<div class="ddKpis">' +
+    let h = '<button type="button" class="rLink" style="margin-bottom:8px;" onclick="dlBack_()">← رجوع لتقرير العملاء الجدد</button>';
+    h += '<div class="ddKpis">' +
       ddKpiTile_(visitsCount, 'عدد الزيارات', '', '') +
       ddKpiTile_(orders, 'عدد الطلبيات', '', '') +
       ddKpiTile_(fmt(collected), 'إجمالي التحصيل', '', '') + '</div>';
