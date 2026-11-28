@@ -1777,6 +1777,7 @@
 
   <div class="gNav top" id="gGrpRpt" onclick="gNavTop_('rpt', null, this)"><span class="gIc">📋</span>التقارير<span class="gChev">⌄</span></div>
   <div class="gSub" id="gSubRpt" hidden>
+    <div class="gNav" onclick="openNewCustReport_()">🆕 تقرير العملاء الجدد</div>
     <div class="gNav" onclick="openCustSalesAll_()">🏆 مبيعات العملاء</div>
     <div class="gNav" onclick="openRepVisits_()">📄 تقرير مندوب</div>
     <div class="gNav" onclick="openLoss_()">📉 الفاقد من الطلبات</div>
@@ -3136,7 +3137,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.52.1-beta';
+  const APP_VERSION_ = 'v1.53.0-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -9267,13 +9268,23 @@
     }).join('') + '</div>';
     if(t === 'loc') return locRender_(body, h);
     if(t !== 'trash'){
-      h += '<div class="aFil">';
-      if(t !== 'cust') h += '<label>من<input type="date" id="admFrom" value="' + escapeHtml(adm_.from) + '"></label><label>لـ<input type="date" id="admTo" value="' + escapeHtml(adm_.to) + '"></label>';
-      h += '<select id="admRep"><option value="">كل المناديب</option>' + state.repOptions.map(function(n){
-        return '<option value="' + escapeHtml(n) + '"' + (n === adm_.rep ? ' selected' : '') + '>' + escapeHtml(n) + '</option>'; }).join('') + '</select>';
-      h += '<input type="search" id="admQ" placeholder="' + (t === 'exp' ? 'نوع المصروف أو اسم التاجر' : 'اسم التاجر أو الكود' + (t === 'cust' ? ' أو الموبايل' : '')) +
-        '" value="' + escapeHtml(adm_.q) + '" onkeydown="if(event.key===\'Enter\') admLoad_()">' +
-        '<button type="button" class="aGo" onclick="admLoad_()">عرض</button></div>';
+      const qPh = t === 'exp' ? 'نوع المصروف أو اسم التاجر' : 'اسم التاجر أو الكود' + (t === 'cust' ? ' أو الموبايل' : '');
+      if(state.isWide){
+        h += '<div class="ddFil">' +
+          (t !== 'cust' ? '<label>من<input type="date" id="admFrom" value="' + escapeHtml(adm_.from) + '"></label><label>لـ<input type="date" id="admTo" value="' + escapeHtml(adm_.to) + '"></label>' : '') +
+          '<label>المندوب<select id="admRep"><option value="">كل المناديب</option>' + state.repOptions.map(function(n){
+            return '<option value="' + escapeHtml(n) + '"' + (n === adm_.rep ? ' selected' : '') + '>' + escapeHtml(n) + '</option>'; }).join('') + '</select></label>' +
+          '<label>بحث<input type="search" id="admQ" placeholder="' + qPh + '" value="' + escapeHtml(adm_.q) + '" onkeydown="if(event.key===\'Enter\') admLoad_()"></label>' +
+          '<button type="button" class="primary" onclick="admLoad_()">تطبيق</button></div>';
+      } else {
+        h += '<div class="aFil">';
+        if(t !== 'cust') h += '<label>من<input type="date" id="admFrom" value="' + escapeHtml(adm_.from) + '"></label><label>لـ<input type="date" id="admTo" value="' + escapeHtml(adm_.to) + '"></label>';
+        h += '<select id="admRep"><option value="">كل المناديب</option>' + state.repOptions.map(function(n){
+          return '<option value="' + escapeHtml(n) + '"' + (n === adm_.rep ? ' selected' : '') + '>' + escapeHtml(n) + '</option>'; }).join('') + '</select>';
+        h += '<input type="search" id="admQ" placeholder="' + qPh +
+          '" value="' + escapeHtml(adm_.q) + '" onkeydown="if(event.key===\'Enter\') admLoad_()">' +
+          '<button type="button" class="aGo" onclick="admLoad_()">عرض</button></div>';
+      }
     } else {
       h += '<div class="note" style="margin-bottom:10px;">أي حاجة اتمسحت من هنا بتفضل 30 يوم وبعدين بتتمسح نهائي. "رجّع" بترجّعها زي ما كانت بالظبط.</div>';
     }
@@ -10088,10 +10099,19 @@
     admCall_('cust_list', { q: normalizeDigits(q.trim()) }).then(function(rows){
       if(my !== invSrch_.seq) return;
       invSrch_.rows = rows || [];
-      box.innerHTML = invSrch_.rows.length ? invSrch_.rows.slice(0, 60).map(function(r, i){
-        return '<div class="aRow" onclick="invPick_(' + i + ')"><div class="aTop"><b>' + escapeHtml(r.name || '') + '</b><span class="chip">' + escapeHtml(r.code) + '</span></div>' +
-          '<div class="aSub">' + [r.rep, r.area, r.phone].filter(Boolean).map(escapeHtml).join(' • ') + '</div></div>';
-      }).join('') : '<div class="empty">مفيش عميل بالاسم ده</div>';
+      if(!invSrch_.rows.length){ box.innerHTML = '<div class="empty">مفيش عميل بالاسم ده</div>'; return; }
+      if(state.isWide){
+        box.innerHTML = '<div class="ddTableWrap"><table class="ddTable"><thead><tr><th>العميل</th><th>الكود</th><th>المندوب</th><th>المنطقة</th><th>الموبايل</th></tr></thead><tbody>' +
+          invSrch_.rows.slice(0, 60).map(function(r, i){
+            return '<tr class="pfRepTr" data-i="' + i + '" style="cursor:pointer;"><td style="font-weight:700;">' + escapeHtml(r.name || '') + '</td><td>' + escapeHtml(r.code) + '</td><td>' + escapeHtml(r.rep || '') + '</td><td>' + escapeHtml(r.area || '') + '</td><td>' + escapeHtml(r.phone || '') + '</td></tr>';
+          }).join('') + '</tbody></table></div>';
+        box.querySelectorAll('tr[data-i]').forEach(function(tr){ tr.onclick = function(){ invPick_(Number(tr.dataset.i)); }; });
+      } else {
+        box.innerHTML = invSrch_.rows.slice(0, 60).map(function(r, i){
+          return '<div class="aRow" onclick="invPick_(' + i + ')"><div class="aTop"><b>' + escapeHtml(r.name || '') + '</b><span class="chip">' + escapeHtml(r.code) + '</span></div>' +
+            '<div class="aSub">' + [r.rep, r.area, r.phone].filter(Boolean).map(escapeHtml).join(' • ') + '</div></div>';
+        }).join('');
+      }
     }).catch(function(e){ if(my === invSrch_.seq) box.innerHTML = '<div class="aiStatus err">' + escapeHtml(e.message) + '</div>'; });
   }
   function invPick_(i){ const r = invSrch_.rows[i]; if(r) openCustInvoicesFor_(r.code, r.name, false); }
@@ -10181,6 +10201,73 @@
     return fetch(FCHQ_URL_(), { method: 'POST', body: b, cache: 'no-store' })
       .then(function(r){ return r.json(); }, function(){ throw new Error('جهاز الشركة مش متاح دلوقتي — جرّب كمان شوية'); })
       .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); });
+  }
+  // ================== 📋 تقرير العملاء الجدد — كل المناديب، كل واحد في قسمه (بيتا) ==================
+  var ncr_ = { from: '', to: '', rep: '', rows: null, loading: false, err: null };
+  function openNewCustReport_(){
+    dl_.stack = []; dlBackBtn_();
+    dlOpen_('🆕 تقرير العملاء الجدد', 'العملاء اللي اتسجلوا في الفترة المحددة، كل مندوب لوحده');
+    if(!ncr_.from){ ncr_.from = ymd_(bizToday_()); ncr_.to = ncr_.from; }
+    ncrRenderShell_();
+    ncrLoad_();
+  }
+  function ncrPreset_(p){
+    const d = bizToday_();
+    if(p === 'd'){ ncr_.from = ncr_.to = ymd_(d); }
+    else if(p === 'w'){ const s = new Date(d); s.setDate(s.getDate() - 6); ncr_.from = ymd_(s); ncr_.to = ymd_(d); }
+    else { const s = new Date(d.getFullYear(), d.getMonth(), 1); ncr_.from = ymd_(s); ncr_.to = ymd_(d); }
+  }
+  function ncrCurPreset_(){
+    const today = ymd_(bizToday_());
+    if(ncr_.to !== today || ncr_.from === today) return 'd';
+    const s = new Date(bizToday_()); s.setDate(s.getDate() - 6);
+    return ncr_.from === ymd_(s) ? 'w' : 'm';
+  }
+  function ncrApply_(){
+    const g = function(id){ const e = document.getElementById(id); return e ? e.value : null; };
+    if(g('ncrPreset') != null) ncrPreset_(g('ncrPreset'));
+    if(g('ncrRep') != null) ncr_.rep = g('ncrRep');
+    ncrLoad_();
+  }
+  function ncrLoad_(){
+    ncr_.loading = true; ncr_.err = null; ncrRenderShell_();
+    callApi('getReportList', [state.auth, ncr_.from, ncr_.to, ncr_.rep, 'newcust']).then(function(r){
+      ncr_.loading = false; ncr_.rows = (r && r.customers) || []; ncrRenderShell_();
+    }).catch(function(e){ ncr_.loading = false; ncr_.err = (e && e.message) || 'حصل خطأ في التحميل'; ncrRenderShell_(); });
+  }
+  function ncrRenderShell_(){
+    const box = document.getElementById('dlBody'); if(!box) return;
+    const curPreset = ncrCurPreset_();
+    let h = '<div class="ddFil">' +
+      ddSelectHtml_('الفترة', 'ncrPreset', [['d', 'اليوم'], ['w', 'الأسبوع'], ['m', 'الشهر']], curPreset) +
+      ddSelectHtml_('المندوب', 'ncrRep', [['', 'كل المناديب']].concat((state.repOptions || []).map(function(n){ return [n, n]; })), ncr_.rep) +
+      '<button type="button" class="primary" onclick="ncrApply_()">تطبيق</button></div>';
+    const rows = ncr_.rows || [];
+    const reps = {}; rows.forEach(function(r){ reps[r.rep || 'بدون مندوب'] = (reps[r.rep || 'بدون مندوب'] || 0) + 1; });
+    h += '<div class="ddKpis">' +
+      ddKpiTile_(ncr_.loading ? '…' : rows.length, 'إجمالي العملاء الجدد', '', '') +
+      ddKpiTile_(ncr_.loading ? '…' : Object.keys(reps).length, 'عدد المناديب', '', '') +
+      '</div>';
+    h += '<div class="ddCard"><div class="ddCardTop"><div class="ddPageTitle" style="font-size:16px;">العملاء الجدد حسب المندوب</div></div>';
+    let body;
+    if(ncr_.loading) body = '<div class="empty">جاري التحميل...</div>';
+    else if(ncr_.err) body = '<div class="empty" style="color:var(--red);">⚠️ ' + escapeHtml(ncr_.err) + '</div>';
+    else if(!rows.length) body = '<div class="empty">مفيش عملاء جداد في الفترة دي</div>';
+    else body = ncrTable_(rows);
+    h += '<div class="ddTableWrap">' + body + '</div></div>';
+    box.innerHTML = h;
+  }
+  function ncrTable_(rows){
+    const sorted = rows.slice().sort(function(a, b){ return (a.rep || '').localeCompare(b.rep || '') || (a.date || '').localeCompare(b.date || ''); });
+    let lastRep = null, html = '<table class="ddTable"><thead><tr><th>العميل</th><th>الكود</th><th>المنطقة</th><th>التاريخ</th><th>اتصال</th></tr></thead><tbody>';
+    sorted.forEach(function(r){
+      const rep = r.rep || 'بدون مندوب';
+      if(rep !== lastRep){ html += '<tr><td colspan="5" style="background:var(--card2); font-weight:800; color:var(--gold-d);">🧭 ' + escapeHtml(rep) + '</td></tr>'; lastRep = rep; }
+      html += '<tr><td>' + escapeHtml(r.name || '') + '</td><td>' + escapeHtml(r.code || '') + '</td><td>' + escapeHtml(r.area || '') + '</td><td>' + escapeHtml(r.date || '') + '</td><td>' +
+        (r.phone ? '<a href="tel:' + escapeHtml(String(r.phone).replace(/[^\d+]/g, '')) + '">📞 ' + escapeHtml(r.phone) + '</a>' : '') + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    return html;
   }
   function openCustAccList_(){
     dl_.stack = []; dlBackBtn_();
@@ -10883,6 +10970,11 @@
       '<div class="note" style="margin-top:8px;">الفلوس دي لسه مع المندوب لحد ما يقفل حافظته ويسلّمها — مش داخلة في حساب العميل على سيستم الشركة لسه.</div></div>';
   }
   function blSet_(k, v){ bl_[k] = v; blRender_(); }
+  function blApply_(){
+    const e = document.getElementById('blRepSel');
+    if(e) bl_.rep = e.value;
+    blRender_();
+  }
   function blFiltered_(){
     const nq = normAr_(normalizeDigits(bl_.q || ''));
     const L = (bl_.rows || []).filter(function(r){
@@ -10901,9 +10993,16 @@
     const ageSum = {}; inRep.forEach(function(r){ const k = blAge_(r); const x = ageSum[k] = ageSum[k] || { n: 0, t: 0 }; x.n++; x.t += r.bal; });
     const tot = inRep.reduce(function(t, r){ return t + r.bal; }, 0);
     document.getElementById('dlSub').textContent = (bl_.rep ? (bl_.rep === '—' ? 'من غير مندوب' : bl_.rep) : 'كل المناديب') + (bl_.up ? ' • الأرصدة متحدثة ' + ovAgo_(String(bl_.up).replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')) : '');
-    let h = '<div class="ovHero"><div><span>إجمالي الأرصدة</span><b>' + fmt(Math.round(tot)) + ' <small>ج</small></b></div><div><span>عملاء</span><b>' + inRep.length + '</b></div></div>';
-    h += '<div class="pfMonths csaChips"><button type="button" class="' + (!bl_.rep ? 'on' : '') + '" onclick="blSet_(\'rep\', \'\')">كل المناديب</button>' +
-      Object.keys(reps).sort().map(function(r){ return '<button type="button" class="' + (bl_.rep === r ? 'on' : '') + '" onclick="blSet_(\'rep\', ' + escapeHtml(JSON.stringify(r)) + ')">' + escapeHtml(r === '—' ? 'من غير مندوب' : r) + '</button>'; }).join('') + '</div>';
+    let h = '';
+    if(state.isWide){
+      h += '<div class="ddFil">' + ddSelectHtml_('المندوب', 'blRepSel', [['', 'كل المناديب']].concat(Object.keys(reps).sort().map(function(r){ return [r, r === '—' ? 'من غير مندوب' : r]; })), bl_.rep) +
+        '<button type="button" class="primary" onclick="blApply_()">تطبيق</button></div>';
+      h += '<div class="ddKpis">' + ddKpiTile_(fmt(Math.round(tot)) + ' ج', 'إجمالي الأرصدة', '', '') + ddKpiTile_(inRep.length, 'عدد العملاء', '', '') + '</div>';
+    } else {
+      h += '<div class="ovHero"><div><span>إجمالي الأرصدة</span><b>' + fmt(Math.round(tot)) + ' <small>ج</small></b></div><div><span>عملاء</span><b>' + inRep.length + '</b></div></div>';
+      h += '<div class="pfMonths csaChips"><button type="button" class="' + (!bl_.rep ? 'on' : '') + '" onclick="blSet_(\'rep\', \'\')">كل المناديب</button>' +
+        Object.keys(reps).sort().map(function(r){ return '<button type="button" class="' + (bl_.rep === r ? 'on' : '') + '" onclick="blSet_(\'rep\', ' + escapeHtml(JSON.stringify(r)) + ')">' + escapeHtml(r === '—' ? 'من غير مندوب' : r) + '</button>'; }).join('') + '</div>';
+    }
     h += blWalletNote_();
     h += '<div class="blAges">' + BL_AGES_.slice(1).map(function(a){
       const x = ageSum[a[0]] || { n: 0, t: 0 };
