@@ -3137,7 +3137,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.53.0-beta';
+  const APP_VERSION_ = 'v1.54.0-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -11370,7 +11370,9 @@
     const c = (cf_.rows || [])[i]; if(!c) return;
     const today = ymd_(bizToday_());
     dlEnter_('💵 ' + c.name, c.code + (c.rep ? ' • ' + c.rep : ''));
-    let h = '<div class="ovHero"><div><span>الرصيد</span><b>' + fmt(c.bal) + ' <small>ج</small></b></div><div><span>الخصم المعتاد</span><b>' + (c.usual == null ? '—' : fmtPrice_(c.usual) + '٪') + '</b></div></div>';
+    let h = state.isWide
+      ? '<div class="ddKpis">' + ddKpiTile_(fmt(c.bal) + ' ج', 'الرصيد', '', '') + ddKpiTile_(c.usual == null ? '—' : fmtPrice_(c.usual) + '٪', 'الخصم المعتاد', '', '') + '</div>'
+      : '<div class="ovHero"><div><span>الرصيد</span><b>' + fmt(c.bal) + ' <small>ج</small></b></div><div><span>الخصم المعتاد</span><b>' + (c.usual == null ? '—' : fmtPrice_(c.usual) + '٪') + '</b></div></div>';
     h += '<div class="card"><div class="cardTitle">⏱ مدة الآجل للعميل ده</div>' +
       '<div style="display:flex; gap:8px; align-items:center;"><input type="number" inputmode="numeric" id="cfDays" min="0" max="365" placeholder="تلقائي (' + CF_OFFER_DAYS_ + ' عرض / ' + CF_NORMAL_DAYS_ + ' عادي)" value="' + (c.days == null ? '' : c.days) + '" style="flex:1;">' +
       '<button type="button" class="finalize" style="width:auto; padding:0 18px; margin:0;" onclick="cfSaveDays_(' + i + ')">حفظ</button></div>' +
@@ -11617,6 +11619,15 @@
   }
   function chqDays_(iso){ if(!iso) return null; const d = new Date(iso + 'T00:00:00'), t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / 864e5); }
   function chqSet_(k, v){ chq_[k] = v; if(k === 'tab') chq_.mon = ''; chqRender_(); }
+  function chqApply_(){
+    const g = function(id){ const e = document.getElementById(id); return e ? e.value : null; };
+    const tabChanged = g('chqTabSel') != null && g('chqTabSel') !== chq_.tab;
+    if(g('chqTabSel') != null) chq_.tab = g('chqTabSel');
+    if(tabChanged) chq_.mon = '';
+    if(g('chqMonSel') != null && !tabChanged) chq_.mon = g('chqMonSel');
+    if(g('chqRepSel') != null) chq_.rep = g('chqRepSel');
+    chqRender_();
+  }
   function chqRender_(){
     const all = chq_.rows || [];
     document.getElementById('dlSub').textContent = 'من سيستم الشركة' + (chq_.at ? ' • اتحسب ' + ovAgo_(chq_.at) : '');
@@ -11627,15 +11638,22 @@
     const tabRows = inTab.filter(function(r){ return !chq_.mon || chqMon_(r) === chq_.mon; });
     const chips = function(obj, key, cnt){ return '<div class="pfMonths csaChips">' + Object.keys(obj).map(function(k){
       return '<button type="button" class="' + (chq_[key] == k ? 'on' : '') + '" onclick="chqSet_(\'' + key + '\', \'' + k.replace(/'/g, '') + '\')">' + obj[k] + (cnt ? ' (' + cnt(k) + ')' : '') + '</button>'; }).join('') + '</div>'; };
-    let h = chips(CHQ_TABS_, 'tab', function(k){ return all.filter(function(r){ return chqTab_(r) === k; }).length; });
     const monChips = { '': 'كل الشهور' }; Object.keys(mons).sort().reverse().forEach(function(m){ monChips[m] = chqMonName_(m); });
-    h += '<div class="sectionLabel" style="margin:6px 0 4px;">' + (chqOpen_(chq_.tab) ? 'شهر الاستحقاق' : chq_.tab === 'done' ? 'شهر التحصيل' : 'شهر الارتداد') + '</div>';
-    h += chips(monChips, 'mon', function(k){ return k ? mons[k] : inTab.length; });
-    if(state.isAdmin){
-      const repTot = {}; tabRows.forEach(function(r){ const k = r.rep || 'من غير مندوب'; repTot[k] = (repTot[k] || 0) + (Number(r.amt) || 0); });
-      const reps = { '': 'كل المناديب' }; Object.keys(repTot).sort(function(a, b){ return repTot[b] - repTot[a]; }).forEach(function(k){ reps[k] = k; });
-      if(chq_.rep && !reps[chq_.rep]) chq_.rep = '';
-      h += chips(reps, 'rep');
+    const repTot = {}; tabRows.forEach(function(r){ const k = r.rep || 'من غير مندوب'; repTot[k] = (repTot[k] || 0) + (Number(r.amt) || 0); });
+    const reps = { '': 'كل المناديب' }; Object.keys(repTot).sort(function(a, b){ return repTot[b] - repTot[a]; }).forEach(function(k){ reps[k] = k; });
+    if(chq_.rep && !reps[chq_.rep]) chq_.rep = '';
+    let h = '';
+    if(state.isWide){
+      h += '<div class="ddFil">' +
+        ddSelectHtml_('الحالة', 'chqTabSel', Object.keys(CHQ_TABS_).map(function(k){ return [k, CHQ_TABS_[k]]; }), chq_.tab) +
+        ddSelectHtml_(chqOpen_(chq_.tab) ? 'شهر الاستحقاق' : chq_.tab === 'done' ? 'شهر التحصيل' : 'شهر الارتداد', 'chqMonSel', Object.keys(monChips).map(function(k){ return [k, monChips[k]]; }), chq_.mon) +
+        (state.isAdmin ? ddSelectHtml_('المندوب', 'chqRepSel', Object.keys(reps).map(function(k){ return [k, reps[k]]; }), chq_.rep) : '') +
+        '<button type="button" class="primary" onclick="chqApply_()">تطبيق</button></div>';
+    } else {
+      h += chips(CHQ_TABS_, 'tab', function(k){ return all.filter(function(r){ return chqTab_(r) === k; }).length; });
+      h += '<div class="sectionLabel" style="margin:6px 0 4px;">' + (chqOpen_(chq_.tab) ? 'شهر الاستحقاق' : chq_.tab === 'done' ? 'شهر التحصيل' : 'شهر الارتداد') + '</div>';
+      h += chips(monChips, 'mon', function(k){ return k ? mons[k] : inTab.length; });
+      if(state.isAdmin) h += chips(reps, 'rep');
     }
     h += '<button type="button" class="ghost wide" style="margin:4px 0 6px;" onclick="openFieldChq_()">📷 شيكات المناديب بالصور (من التطبيق)</button>';
     h += xlBtn_('chqExcel_()');
@@ -11659,13 +11677,30 @@
     const sum = function(rs){ return rs.reduce(function(t, r){ return t + (Number(r.amt) || 0); }, 0); };
     const late = open ? list.filter(function(r){ const d = chqDays_(r.due); return d != null && d < 0; }) : [];
     const soon = open ? list.filter(function(r){ const d = chqDays_(r.due); return d != null && d >= 0 && d <= 7; }) : [];
-    let h = '<div class="pfHero" style="margin-bottom:8px;"><span>' + CHQ_TABS_[chq_.tab] + (chq_.mon ? ' — ' + chqMonName_(chq_.mon) : '') + (chq_.rep ? ' — ' + escapeHtml(chq_.rep) : '') + '</span><b>' + fmt(Math.round(sum(list))) + ' <small>ج</small></b></div>';
-    h += '<div class="pfYtd">' + list.length + ' شيك' + (late.length ? ' • <span class="chqLate">' + late.length + ' فات معادهم (' + fmt(Math.round(sum(late))) + ')</span>' : '') + (soon.length ? ' • <span class="chqSoon">' + soon.length + ' معادهم خلال أسبوع</span>' : '') + '</div>';
+    let h = '';
+    if(state.isWide){
+      h += '<div class="ddKpis">' + ddKpiTile_(fmt(Math.round(sum(list))) + ' ج', CHQ_TABS_[chq_.tab], '', (chq_.mon ? chqMonName_(chq_.mon) : '') + (chq_.rep ? ' — ' + escapeHtml(chq_.rep) : '')) +
+        ddKpiTile_(list.length, 'عدد الشيكات', '', '') +
+        (late.length ? ddKpiTile_(fmt(Math.round(sum(late))), 'فات معادها', 'warn', late.length + ' شيك') : '') +
+        (soon.length ? ddKpiTile_(soon.length, 'معادها خلال أسبوع', '', '') : '') + '</div>';
+    } else {
+      h += '<div class="pfHero" style="margin-bottom:8px;"><span>' + CHQ_TABS_[chq_.tab] + (chq_.mon ? ' — ' + chqMonName_(chq_.mon) : '') + (chq_.rep ? ' — ' + escapeHtml(chq_.rep) : '') + '</span><b>' + fmt(Math.round(sum(list))) + ' <small>ج</small></b></div>';
+      h += '<div class="pfYtd">' + list.length + ' شيك' + (late.length ? ' • <span class="chqLate">' + late.length + ' فات معادهم (' + fmt(Math.round(sum(late))) + ')</span>' : '') + (soon.length ? ' • <span class="chqSoon">' + soon.length + ' معادهم خلال أسبوع</span>' : '') + '</div>';
+    }
     // المدير من غير فلتر: ملخص كل مندوب الأول
     if(state.isAdmin && !chq_.rep && !q){
       const by = {}; list.forEach(function(r){ const k = r.rep || 'من غير مندوب'; const x = by[k] = by[k] || { n: 0, s: 0, late: 0 }; x.n++; x.s += Number(r.amt) || 0; const d = chqDays_(r.due); if(open && d != null && d < 0) x.late++; });
       const ks = Object.keys(by).sort(function(a, b){ return by[b].s - by[a].s; });
-      if(ks.length > 1) h += ks.map(function(k){ const x = by[k]; return '<button type="button" class="pfRep" onclick="chqSet_(\'rep\', \'' + k.replace(/'/g, '') + '\')"><div class="pfRepTop"><b>' + escapeHtml(k) + '</b><span class="amt" style="font-family:var(--fTitle); direction:ltr;">' + fmt(Math.round(x.s)) + '</span></div><small>' + x.n + ' شيك' + (x.late ? ' • <span class="chqLate">' + x.late + ' فات معادهم</span>' : '') + '</small></button>'; }).join('') + '<div class="sectionLabel" style="margin:12px 0 8px;">كل الشيكات</div>';
+      if(ks.length > 1){
+        if(state.isWide){
+          h += '<div class="ddTableWrap"><table class="ddTable"><thead><tr><th>المندوب</th><th>شيكات</th><th>الإجمالي</th><th></th></tr></thead><tbody>' +
+            ks.map(function(k){ const x = by[k]; return '<tr class="pfRepTr" data-rep="' + escapeHtml(k) + '" style="cursor:pointer;"><td style="font-weight:700;">' + escapeHtml(k) + '</td><td>' + x.n + '</td><td style="font-weight:800; color:var(--gold-d);">' + fmt(Math.round(x.s)) + '</td><td>' + (x.late ? '<span class="chqLate">' + x.late + ' فات معادهم</span>' : '') + '</td></tr>'; }).join('') +
+            '</tbody></table></div>';
+        } else {
+          h += ks.map(function(k){ const x = by[k]; return '<button type="button" class="pfRep" onclick="chqSet_(\'rep\', \'' + k.replace(/'/g, '') + '\')"><div class="pfRepTop"><b>' + escapeHtml(k) + '</b><span class="amt" style="font-family:var(--fTitle); direction:ltr;">' + fmt(Math.round(x.s)) + '</span></div><small>' + x.n + ' شيك' + (x.late ? ' • <span class="chqLate">' + x.late + ' فات معادهم</span>' : '') + '</small></button>'; }).join('');
+        }
+        h += '<div class="sectionLabel" style="margin:12px 0 8px;">كل الشيكات</div>';
+      }
     }
     h += list.length ? list.slice(0, 300).map(function(r){
       const d = chqDays_(r.due), isLate = open && d != null && d < 0;
@@ -11677,6 +11712,7 @@
         '<small>شيك ' + escapeHtml(r.no) + ' • كود ' + escapeHtml(r.code) + (r.due ? ' • استحقاق ' + ymdToDmy_(r.due) : '') + (when ? ' • ' + when : '') + (state.isAdmin && r.rep && !chq_.rep ? ' • ' + escapeHtml(r.rep) : '') + '</small></div>';
     }).join('') + (list.length > 300 ? '<div class="note" style="text-align:center;">ظاهر أول 300 — استخدم البحث أو اختار مندوب</div>' : '') : '<div class="empty">مفيش شيكات هنا</div>';
     box.innerHTML = h;
+    box.querySelectorAll('.pfRepTr').forEach(function(tr){ tr.onclick = function(){ chqSet_('rep', tr.dataset.rep); }; });
   }
 
   // ================== 🏆 مبيعات العملاء — للمدير (بيتا) ==================
@@ -11891,10 +11927,15 @@
       const upTo = yr === nowYr ? nowM : '12';
       const prev = csSum_(mm.filter(function(m){ return m <= upTo; }).map(function(m){ return by[prevYr + '-' + m]; }).filter(Boolean));
       const d = prev.sales > 0 ? Math.round((cur.sales - prev.sales) * 100 / prev.sales) : null;
-      h += '<div class="pfHero"><span>مبيعات ' + yr + (yr === nowYr ? ' لحد دلوقتي' : '') + '</span><b>' + fmt(cur.sales) + ' <small>ج</small></b>' +
-        (d != null ? '<i class="pfD ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲' : '▼') + ' ' + Math.abs(d) + '%</i>' : '') + '</div>';
-      h += '<div class="pfYtd">' + cur.n + ' فاتورة' + (cur.ret ? ' • مرتجعات <b>' + fmt(cur.ret) + '</b>' : '') +
-        (d != null ? ' • ' + (yr === nowYr ? 'مقارنة بنفس الفترة من ' : 'مقارنة بـ ') + prevYr + ' (' + fmt(prev.sales) + ')' : '') + '</div>';
+      if(state.isWide){
+        h += '<div class="ddKpis">' + ddKpiTile_(fmt(cur.sales) + ' ج', 'مبيعات ' + yr + (yr === nowYr ? ' لحد دلوقتي' : ''), '', cur.n + ' فاتورة' + (cur.ret ? ' • مرتجعات ' + fmt(cur.ret) : '')) +
+          (d != null ? ddKpiTile_((d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%', 'التغيّر', '', (yr === nowYr ? 'عن نفس الفترة من ' : 'عن ') + prevYr + ' (' + fmt(prev.sales) + ')') : '') + '</div>';
+      } else {
+        h += '<div class="pfHero"><span>مبيعات ' + yr + (yr === nowYr ? ' لحد دلوقتي' : '') + '</span><b>' + fmt(cur.sales) + ' <small>ج</small></b>' +
+          (d != null ? '<i class="pfD ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲' : '▼') + ' ' + Math.abs(d) + '%</i>' : '') + '</div>';
+        h += '<div class="pfYtd">' + cur.n + ' فاتورة' + (cur.ret ? ' • مرتجعات <b>' + fmt(cur.ret) + '</b>' : '') +
+          (d != null ? ' • ' + (yr === nowYr ? 'مقارنة بنفس الفترة من ' : 'مقارنة بـ ') + prevYr + ' (' + fmt(prev.sales) + ')' : '') + '</div>';
+      }
       h += bars(mm.map(function(m){ const r = by[yr + '-' + m]; return { v: r ? r.sales : 0, label: pfYmLabel_(yr + '-' + m, true), on: yr + '-' + m === nowYm }; }));
       h += '<div class="sectionLabel" style="margin:12px 0 8px;">الشهور — ' + yr + '</div>';
       h += mm.slice().reverse().filter(function(m){ return yr + '-' + m <= nowYm; }).map(function(m){
@@ -11909,9 +11950,14 @@
       const cur = ys[ys.length - 1], prevYr = String(Number(nowYr) - 1);
       const prevSame = csSum_(all.filter(function(r){ return r.ym.slice(0, 4) === prevYr && r.ym.slice(5) <= nowM; }));
       const d = prevSame.sales > 0 ? Math.round((cur.sales - prevSame.sales) * 100 / prevSame.sales) : null;
-      h += '<div class="pfHero"><span>مبيعات ' + nowYr + ' لحد دلوقتي</span><b>' + fmt(cur.sales) + ' <small>ج</small></b>' +
-        (d != null ? '<i class="pfD ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲' : '▼') + ' ' + Math.abs(d) + '%</i>' : '') + '</div>';
-      if(d != null) h += '<div class="pfYtd">نفس الفترة من ' + prevYr + ': <b>' + fmt(prevSame.sales) + '</b></div>';
+      if(state.isWide){
+        h += '<div class="ddKpis">' + ddKpiTile_(fmt(cur.sales) + ' ج', 'مبيعات ' + nowYr + ' لحد دلوقتي', '', '') +
+          (d != null ? ddKpiTile_((d >= 0 ? '▲ ' : '▼ ') + Math.abs(d) + '%', 'التغيّر', '', 'نفس الفترة من ' + prevYr + ': ' + fmt(prevSame.sales)) : '') + '</div>';
+      } else {
+        h += '<div class="pfHero"><span>مبيعات ' + nowYr + ' لحد دلوقتي</span><b>' + fmt(cur.sales) + ' <small>ج</small></b>' +
+          (d != null ? '<i class="pfD ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲' : '▼') + ' ' + Math.abs(d) + '%</i>' : '') + '</div>';
+        if(d != null) h += '<div class="pfYtd">نفس الفترة من ' + prevYr + ': <b>' + fmt(prevSame.sales) + '</b></div>';
+      }
       h += bars(ys.map(function(t){ return { v: t.sales, label: t.y, on: t.y === nowYr, y: t.y }; }), function(s){ return 'cs_.yr=\'' + s.y + '\'; cs_.view=\'m\'; csRender_()'; });
       h += '<div class="sectionLabel" style="margin:12px 0 8px;">السنين — دوس على سنة تشوف شهورها</div>';
       h += ys.slice().reverse().map(function(t){
@@ -12414,10 +12460,10 @@
     dl_.stack = []; dlBackBtn_();
     dlOpen_('📥 تقرير زيارات مندوب', 'العملاء اللي زارهم والطلبيات والتحصيل واللي ماتزاروش');
     const isAdm = state.isAdmin;
-    ldBody_().innerHTML = '<div class="filters" id="rvPresets"></div>' +
+    ldBody_().innerHTML = '<div id="rvFilBox" class="' + (state.isWide ? 'ddFil' : '') + '"><div class="filters" id="rvPresets"></div>' +
       '<div class="rangeRow"><div><label>من</label><input type="date" id="rvFrom"></div><div><label>إلى</label><input type="date" id="rvTo"></div></div>' +
-      (isAdm ? '<label>المندوب</label><select id="rvRep"><option value="">اختار المندوب</option></select>' : '') +
-      '<button type="button" class="primary" onclick="rvLoad_()">عرض التقرير</button><div id="rvOut" style="margin-top:12px;"></div>';
+      (isAdm ? '<label>المندوب<select id="rvRep"><option value="">اختار المندوب</option></select></label>' : '') +
+      '<button type="button" class="primary" onclick="rvLoad_()">عرض التقرير</button></div><div id="rvOut" style="margin-top:12px;"></div>';
     renderPresets_('rvPresets', 'rvFrom', 'rvTo', 'month', null);
     if(isAdm){
       const fill = function(){
