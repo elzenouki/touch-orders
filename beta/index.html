@@ -111,7 +111,10 @@
     --o1:#3b4a2d; --o2:#4b5d3a; --o3:#2d3823;
     --navy:#3b4a2d; --navy2:#4b5d3a; --navy3:#2d3823;
     font-family:'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif;
+    background:var(--bg) !important;
   }
+  /* بيتا: على الويب، صفحة الرئيسية هي لوحة تقارير التشغيل بس — مفيش حديث/ترحيب موبايل فوقها */
+  body.adminWide #viewHome > .homeTop, body.adminWide #viewHome > .hadithBox{display:none !important;}
   .gHeaderBar{display:none;}
   body.adminWide .headerLeft, body.adminWide #backBtn{display:none !important;}
   body.adminWide .gHeaderBar{
@@ -162,7 +165,7 @@
   .ddFil{display:flex; gap:22px; flex-wrap:wrap; align-items:flex-end; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px 18px;}
   .ddFil label{font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:5px; font-weight:700;}
   .ddFil input, .ddFil select{margin:0;}
-  .ddFil button.primary{margin-right:auto; align-self:center;}
+  .ddFil button.primary{width:auto; padding:11px 28px; margin-right:auto; align-self:center;}
   .ddCard{background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden;}
   .ddCardTop{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:16px 18px; border-bottom:1px solid var(--border); flex-wrap:wrap;}
   .ddTabs{display:flex; gap:8px; flex-wrap:wrap;}
@@ -3133,7 +3136,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.52.0-beta';
+  const APP_VERSION_ = 'v1.52.1-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
