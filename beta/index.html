@@ -3158,7 +3158,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.55.7-beta';
+  const APP_VERSION_ = 'v1.55.8-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -4952,6 +4952,7 @@
       }
       showLoading(false);
       if(payment) fchqEnqueue_(v);
+      if(res.orderId) notifyOrderWhatsApp_(res, v, payload);
       afterVisitSaved_(res);
     }catch(err){
       onError(err);
@@ -5086,6 +5087,7 @@
       try{
         const res = await callApi('submitVisit', [state.auth, item.payload, item.reqId]);
         queueSet_(queueGet_().filter(function(x){ return x.reqId !== item.reqId; }));
+        if(res.orderId) notifyOrderWhatsApp_(res, { cust: { code: item.payload.customerCode, name: item.custName } }, item.payload);
         if(state.rep){
           state.rep.todayVisits = state.rep.todayVisits || [];
           if(res.date === state.rep.today){ if(res.phone) rememberPhone_(res); else state.rep.todayVisits.push(todayEntry_(res)); }
@@ -10037,6 +10039,28 @@
       dl_.stack = []; dlBackBtn_();
       admLoad_().then(function(){ if(back && !adm_.err) back(); });
     });
+  }
+
+  // ================== 📲 إشعار واتساب فوري لصاحب الحساب بكل طلبية بتتسجل — عن طريق n8n (جهاز الشركة) ==================
+  // التطبيق بيبعت JSON لـ n8n، وn8n هو اللي بيبني رسالة الواتساب ويبعتها — التطبيق مايعرفش حاجة عن الواتساب نفسه.
+  // لازم تتضاف في n8n: عقدة Webhook (POST) على نفس المسار ده، متوصّلة بعقدة واتساب (زي اللي بيبعت الفواتير) على رقمك إنت.
+  const ORDER_NOTIFY_URL = 'https://desktop-i2p68qq.taile535be.ts.net/webhook/field-order-placed'; // ← لينك Tailscale Funnel + مسار الـ webhook (زي field-invoices بالظبط)
+  function notifyOrderWhatsApp_(res, v, payload){
+    try{
+      const items = (payload.items || []).map(function(it){ return { code: it.code, name: it.name, qty: it.qty }; });
+      const body = {
+        orderId: res.orderId,
+        date: res.date || '',
+        rep: (state.user && state.user.name) || '',
+        customerCode: v.cust.code,
+        customerName: v.cust.name,
+        items: items,
+        totalQty: items.reduce(function(s, it){ return s + (Number(it.qty) || 0); }, 0),
+        notes: payload.notes || '',
+      };
+      // one-way fire-and-forget: لو جهاز الشركة مقفول أو النت فاصل، الطلبية نفسها اتسجلت أصلًا على Supabase عادي
+      fetch(ORDER_NOTIFY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(function(){});
+    }catch(e){}
   }
 
   // ================== 📄 فواتير التاجر — بتتقري من جهاز الشركة (Postgres) عن طريق n8n، قراية بس ==================
