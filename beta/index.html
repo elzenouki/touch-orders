@@ -3158,7 +3158,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.55.6-beta';
+  const APP_VERSION_ = 'v1.55.7-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -3379,6 +3379,7 @@
 
   function goHome(){
     if(t3_) ld3dClose_();
+    if(!document.getElementById('dlOverlay').hidden) dlClose_();
     clearMsg();
     state.screen = null;
     state.visit = null;
@@ -3427,6 +3428,7 @@
   }
   function goBack_(){
     if(t3_) ld3dClose_();
+    if(!document.getElementById('dlOverlay').hidden) dlClose_();
     if((state.screen === 'visit' || state.screen === 'newcust') && state.backTo === 'customers'){ openScreen('customers'); return; }
     if(state.screen === 'visit' && state.backTo === 'phone'){ openScreen('phone'); return; }
     if(state.screen === 'map' && state.backTo){ openScreen(state.backTo); return; }
@@ -3435,6 +3437,7 @@
 
   function handleLogout(){
     if(t3_) ld3dClose_();
+    if(!document.getElementById('dlOverlay').hidden) dlClose_();
     const q = queueGet_().filter(function(x){ return state.auth && x.email === state.auth.email; });
     const msg = q.length
       ? 'فيه ' + q.length + ' زيارة لسه ماتبعتتش (النت كان فاصل). لو خرجت دلوقتي هتفضل محفوظة وهتتبعت أول ما تدخل تاني. تخرج؟'
@@ -3494,6 +3497,7 @@
 
   function openScreen(name){
     if(t3_) ld3dClose_();
+    if(!document.getElementById('dlOverlay').hidden) dlClose_();
     clearMsg();
     state.prevScreen = state.screen;
     state.screen = name;
