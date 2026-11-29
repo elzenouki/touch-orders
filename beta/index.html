@@ -2484,9 +2484,28 @@
   // البحث بيتنفذ بعد ما المندوب يقف كتابة لحظة، بدل مع كل حرف
   function debounce_(fn, ms){
     let t = null;
-    return function(){ clearTimeout(t); t = setTimeout(fn, ms); };
+    return function(){
+      const args = arguments;
+      clearTimeout(t);
+      t = setTimeout(function(){ fn.apply(null, args); }, ms);
+    };
   }
   const renderCustomersSoon_ = debounce_(function(){ renderCustomers_(); }, 150);
+  // باقي شاشات البحث (تقارير/قوائم) كانت بتعيد بناء القايمة كلها مع كل حرف من غير تأخير — بيبان لاج وهنج مع القوايم الكبيرة
+  const ovRenderListSoon_ = debounce_(function(){ ovRenderList_(); }, 150);
+  const blRenderListSoon_ = debounce_(function(){ blRenderList_(); }, 150);
+  const chqListSoon_ = debounce_(function(){ chqList_(); }, 150);
+  const csaListSoon_ = debounce_(function(){ csaList_(); }, 150);
+  const plRenderListSoon_ = debounce_(function(){ plRenderList_(); }, 150);
+  const cfRenderListSoon_ = debounce_(function(){ cfRenderList_(); }, 150);
+  const lpRenderRowsSoon_ = debounce_(function(){ lpRenderRows_(); }, 150);
+  const lpRenderPickSoon_ = debounce_(function(){ lpRenderPick_(); }, 150);
+  const caListSoon_ = debounce_(function(){ caList_(); }, 150);
+  const vsRenderSoon_ = debounce_(function(){ vsRender_(); }, 150);
+  const spListSoon_ = debounce_(function(){ spList_(); }, 150);
+  const spSearchSoon_ = debounce_(function(v){ spSearch_(v); }, 150);
+  const stkListSoon_ = debounce_(function(){ stkList_(); }, 150);
+  const fcListSoon_ = debounce_(function(){ fcList_(); }, 150);
   // تحويل تاريخ dd/mm/yyyy لصيغة صالحة كاسم ملف (بدون شرطة مائلة)
   function safeDateForFile(d){
     return String(d || '').replace(/\//g, '-');
@@ -3139,7 +3158,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.55.5-beta';
+  const APP_VERSION_ = 'v1.55.6-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -3359,6 +3378,7 @@
   }
 
   function goHome(){
+    if(t3_) ld3dClose_();
     clearMsg();
     state.screen = null;
     state.visit = null;
@@ -3406,6 +3426,7 @@
     } else window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function goBack_(){
+    if(t3_) ld3dClose_();
     if((state.screen === 'visit' || state.screen === 'newcust') && state.backTo === 'customers'){ openScreen('customers'); return; }
     if(state.screen === 'visit' && state.backTo === 'phone'){ openScreen('phone'); return; }
     if(state.screen === 'map' && state.backTo){ openScreen(state.backTo); return; }
@@ -3413,6 +3434,7 @@
   }
 
   function handleLogout(){
+    if(t3_) ld3dClose_();
     const q = queueGet_().filter(function(x){ return state.auth && x.email === state.auth.email; });
     const msg = q.length
       ? 'فيه ' + q.length + ' زيارة لسه ماتبعتتش (النت كان فاصل). لو خرجت دلوقتي هتفضل محفوظة وهتتبعت أول ما تدخل تاني. تخرج؟'
@@ -3471,6 +3493,7 @@
   }
 
   function openScreen(name){
+    if(t3_) ld3dClose_();
     clearMsg();
     state.prevScreen = state.screen;
     state.screen = name;
@@ -4196,7 +4219,7 @@
   }
   function fcRender_(pend){
     let h = pend ? '<div class="queueBar" style="margin-bottom:10px;"><span>⏳ ' + pend + ' شيك على الموبايل ده لسه بيترفع — هيتبعت لوحده</span></div>' : '';
-    h += '<input type="search" placeholder="🔎 اسم العميل أو الكود..." value="' + escapeHtml(fc_.q) + '" oninput="this.setAttribute(\'value\', this.value); fc_.q=this.value; fcList_()" style="margin:0 0 10px;"><div id="fcList"></div>';
+    h += '<input type="search" placeholder="🔎 اسم العميل أو الكود..." value="' + escapeHtml(fc_.q) + '" oninput="this.setAttribute(\'value\', this.value); fc_.q=this.value; fcListSoon_()" style="margin:0 0 10px;"><div id="fcList"></div>';
     ldBody_().innerHTML = h; fcList_();
   }
   function fcList_(){
@@ -5310,7 +5333,7 @@
     vs_.rep = state.isAdmin ? ((r && r.value) || '') : ((state.user && state.user.name) || '');
     dl_.stack = []; dlBackBtn_();
     dlOpen_('🔎 بحث في الزيارات', 'من ' + ymdToDmy_(vs_.from) + ' لـ ' + ymdToDmy_(vs_.to) + ' • ' + (vs_.rep || 'كل المناديب'));
-    ldBody_().innerHTML = '<input type="search" class="dlFilter" id="vsQ" placeholder="🔎 اسم العميل أو الكود أو المندوب أو الصنف أو المبلغ..." value="' + escapeHtml(vs_.q) + '" oninput="vs_.q=this.value; vsRender_()">' +
+    ldBody_().innerHTML = '<input type="search" class="dlFilter" id="vsQ" placeholder="🔎 اسم العميل أو الكود أو المندوب أو الصنف أو المبلغ..." value="' + escapeHtml(vs_.q) + '" oninput="vs_.q=this.value; vsRenderSoon_()">' +
       '<div class="note" style="margin:0 0 8px;">المدة والمندوب من اختيارات تقرير الزيارات — غيّرهم هناك وارجع دوّر.</div><div id="vsOut"><div class="aiStatus">جاري التحميل...</div></div>';
     const q = document.getElementById('vsQ'); if(q) q.focus();
     vs_.raw = null;
@@ -8494,7 +8517,7 @@
     } else if(state.isAdmin && ov_.rep){
       h += '<button type="button" class="rLink" style="margin-bottom:8px;" onclick="ov_.rep=\'\'; ovRender_()">← كل المناديب</button>';
     }
-    h += '<input type="search" class="dlFilter" id="ovQ" placeholder="🔎 دوّر على عميل بالاسم أو الكود أو المنطقة..." value="' + escapeHtml(ov_.q) + '" oninput="ov_.q=this.value; ovRenderList_()">';
+    h += '<input type="search" class="dlFilter" id="ovQ" placeholder="🔎 دوّر على عميل بالاسم أو الكود أو المنطقة..." value="' + escapeHtml(ov_.q) + '" oninput="ov_.q=this.value; ovRenderListSoon_()">';
     h += '<div id="ovList"></div>';
     if(rows.length) h += '<button type="button" class="copyBtn wide" onclick="ovCopy_()">📋 نسخ القايمة (الكود | الاسم | المتأخرات' + (state.isAdmin ? ' | المندوب' : '') + ')</button>';
     if(rows.length) h += xlBtn_('ovExcel_()');
@@ -10365,7 +10388,7 @@
   function caListRender_(){
     ldBody_().innerHTML = '<button type="button" class="aGo wide" onclick="caNewCust_()">＋ عميل جديد — سجّله وافتح حسابه</button>' +
       '<div class="sectionLabel" style="margin:16px 0 6px;">العملاء اللي اتفتحلهم حساب (الأحدث فوق)</div>' +
-      '<input type="search" placeholder="🔎 دوّر على أي عميل بالاسم أو الكود أو الموبايل..." value="' + escapeHtml(ca_.q) + '" oninput="this.setAttribute(\'value\', this.value); ca_.q=this.value; caList_()" style="margin:0 0 10px;"><div id="caList"></div>';
+      '<input type="search" placeholder="🔎 دوّر على أي عميل بالاسم أو الكود أو الموبايل..." value="' + escapeHtml(ca_.q) + '" oninput="this.setAttribute(\'value\', this.value); ca_.q=this.value; caListSoon_()" style="margin:0 0 10px;"><div id="caList"></div>';
     caList_();
   }
   function caList_(){
@@ -10643,7 +10666,7 @@
         '<small>حساب ' + escapeHtml(c.acct) + (c.last ? ' • آخر فاتورة ' + ymdToDmy_(c.last) : '') + (c.saved ? ' • ' + c.saved + ' سعر متفق عليه' : '') + '</small></button>';
     }).join('') || '<div class="empty">مفيش عملاء — ضيف من تحت</div>';
     h += '<div class="sectionLabel" style="margin:16px 0 6px;">＋ ضيف عميل (تصنيع للغير)</div>' +
-      '<input type="search" id="spSearch" placeholder="🔎 اسم العميل أو رقم حسابه في السيستم..." oninput="spSearch_(this.value)"><div id="spFound" style="margin-top:8px;"></div>';
+      '<input type="search" id="spSearch" placeholder="🔎 اسم العميل أو رقم حسابه في السيستم..." oninput="spSearchSoon_(this.value)"><div id="spFound" style="margin-top:8px;"></div>';
     ldBody_().innerHTML = h;
   }
   let spSearchT_ = null;
@@ -10676,7 +10699,7 @@
     spApi_('items', { acct: acct }).then(function(r){ sp_.rows = r.rows || []; spRender_(); }).catch(ldErr_);
   }
   function spRender_(){
-    let h = '<input type="search" placeholder="🔎 اسم الصنف أو الكود..." value="' + escapeHtml(sp_.q) + '" oninput="this.setAttribute(\'value\', this.value); sp_.q=this.value; spList_()" style="margin:0 0 8px;">' +
+    let h = '<input type="search" placeholder="🔎 اسم الصنف أو الكود..." value="' + escapeHtml(sp_.q) + '" oninput="this.setAttribute(\'value\', this.value); sp_.q=this.value; spListSoon_()" style="margin:0 0 8px;">' +
       '<div class="aBtns" style="margin-bottom:8px;"><button type="button" class="ok" onclick="spCopy_()">📋 انسخ قايمة الأسعار</button><button type="button" onclick="spAddItem_()">＋ صنف مش في الفواتير</button></div>' +
       '<div id="spList"></div>' +
       '<div class="note" style="margin-top:10px;">«آخر سعر» = سعر الوحدة في آخر فاتورة في السيستم (آخر 13 شهر)، و«الصافي» بعد الخصم. «المتفق عليه» بتكتبه إنت ويتحفظ على جهاز الشركة — ولو آخر فاتورة طلعت بسعر مختلف هيظهر ⚠️.</div>' +
@@ -10795,7 +10818,7 @@
     let h = '';
     if(old != null && old >= 3) h += '<div class="note" style="margin-bottom:8px; color:#a8432f; font-weight:800;">⚠️ المخزون ده من ' + old + ' يوم — ممكن يكون اتغير</div>';
     h += '<div class="pfMonths csaChips">' + Object.keys(F).map(function(k){ return '<button type="button" class="' + (stk_.f === k ? 'on' : '') + '" onclick="stkSet_(\'f\', \'' + k + '\')">' + F[k] + '</button>'; }).join('') + '</div>';
-    h += '<input type="search" placeholder="🔎 اسم الصنف أو الكود..." value="' + escapeHtml(stk_.q) + '" oninput="this.setAttribute(\'value\', this.value); stk_.q=this.value; stkList_()" style="margin:4px 0 10px;">';
+    h += '<input type="search" placeholder="🔎 اسم الصنف أو الكود..." value="' + escapeHtml(stk_.q) + '" oninput="this.setAttribute(\'value\', this.value); stk_.q=this.value; stkListSoon_()" style="margin:4px 0 10px;">';
     h += '<div id="stkList"></div>';
     if(state.isAdmin) h += xlBtn_('stkExcel_()');
     h += '<div class="note" style="margin-top:10px;">' + (state.isAdmin ? 'المندوب بيشوف «متاح» أو «غير متاح»، والعدد بس لو الصنف غير متاح وفاضل منه شوية. ' : '') + 'الصنف اللي فاضل منه ' + stk_.limit + ' قطعة أو أقل بيظهر «غير متاح».</div>';
@@ -11093,7 +11116,7 @@
       return '<button type="button" class="blAge ' + a[0] + (bl_.age === a[0] ? ' on' : '') + '" onclick="blSet_(\'age\', bl_.age === \'' + a[0] + '\' ? \'\' : \'' + a[0] + '\')"><span>' + a[1] + (a[0] !== 'a' && a[0] !== 'd' ? ' يوم' : '') + '</span><b>' + fmt(Math.round(x.t)) + '</b><small>' + x.n + ' عميل • ' + (tot ? Math.round(x.t * 100 / tot) : 0) + '%</small></button>';
     }).join('') + '</div>';
     h += '<div class="pfMonths csaChips"><button type="button" class="' + (bl_.sort === 'age' ? 'on' : '') + '" onclick="blSet_(\'sort\', \'age\')">⏳ الأقدم الأول</button><button type="button" class="' + (bl_.sort === 'bal' ? 'on' : '') + '" onclick="blSet_(\'sort\', \'bal\')">💰 الأكبر الأول</button></div>';
-    h += '<input type="search" class="dlFilter" id="blQ" placeholder="🔎 دوّر على عميل بالاسم أو الكود..." value="' + escapeHtml(bl_.q) + '" oninput="bl_.q=this.value; blRenderList_()">';
+    h += '<input type="search" class="dlFilter" id="blQ" placeholder="🔎 دوّر على عميل بالاسم أو الكود..." value="' + escapeHtml(bl_.q) + '" oninput="bl_.q=this.value; blRenderListSoon_()">';
     h += '<div id="blList"></div>';
     h += '<button type="button" class="copyBtn wide" onclick="blCopy_()">📋 نسخ القايمة (الكود | الاسم | الرصيد | كام يوم | المندوب)</button>';
     h += xlBtn_('blExcel_()');
@@ -11405,7 +11428,7 @@
       (r.before ? box('before', '⏳ قبل الشهر', r.before, 'من النهارده لحد ' + ymdToDmy_(r.start)) : '') + '</div>';
     if(cf_.view !== 'chq') h += '<div class="pfMonths csaChips"><button type="button" class="' + (cf_.view !== 'rep' ? 'on' : '') + '" onclick="cfSet_(\'view\', \'cust\')">بالعميل</button><button type="button" class="' + (cf_.view === 'rep' ? 'on' : '') + '" onclick="cfSet_(\'view\', \'rep\')">بالمندوب</button></div>';
     if(cf_.view === 'cust' || cf_.view === 'late' || cf_.view === 'before')
-      h += '<input type="search" class="dlFilter" placeholder="🔎 دوّر على عميل بالاسم أو الكود..." value="' + escapeHtml(cf_.q) + '" oninput="cf_.q=this.value; cfRenderList_()">';
+      h += '<input type="search" class="dlFilter" placeholder="🔎 دوّر على عميل بالاسم أو الكود..." value="' + escapeHtml(cf_.q) + '" oninput="cf_.q=this.value; cfRenderListSoon_()">';
     h += '<div id="cfList"></div>';
     h += '<button type="button" class="copyBtn wide" onclick="cfCopy_()">📋 نسخ القايمة</button>';
     h += xlBtn_('cfExcel_()');
@@ -11525,11 +11548,11 @@
     if(lp_.sel){
       h += '<button type="button" class="rLink" style="margin-bottom:8px;" onclick="lp_.sel=null; lp_.data=null; lp_.f=\'\'; lpRender_()">← ' + (lp_.mode === 'cust' ? 'اختار عميل تاني' : 'اختار صنف تاني') + '</button>';
       h += '<div class="lpHead"><b>' + escapeHtml(lp_.sel.n) + '</b><span class="oCode">' + escapeHtml(lp_.sel.c) + '</span>' + (lp_.sel.r ? '<small>' + escapeHtml(lp_.sel.r) + '</small>' : '') + '</div>';
-      h += '<input type="search" class="dlFilter" placeholder="🔎 ' + (lp_.mode === 'cust' ? 'دوّر على صنف' : 'دوّر على عميل') + '..." value="' + escapeHtml(lp_.f) + '" oninput="lp_.f=this.value; lpRenderRows_()">';
+      h += '<input type="search" class="dlFilter" placeholder="🔎 ' + (lp_.mode === 'cust' ? 'دوّر على صنف' : 'دوّر على عميل') + '..." value="' + escapeHtml(lp_.f) + '" oninput="lp_.f=this.value; lpRenderRowsSoon_()">';
       h += '<div id="lpRows"><div class="aiStatus">جاري التحميل...</div></div>';
       h += '<div class="note" style="margin-top:8px;">السعر = سعر الوحدة في الفاتورة • الصافي = بعد الخصم (المبلغ ÷ الكمية). «قبلها» = السعر في المرة اللي قبل آخر مرة. دوس على أي سطر تشوف ' + (lp_.mode === 'cust' ? 'الصنف ده مع كل العملاء' : 'كل أصناف العميل ده') + '.</div>';
     } else {
-      h += '<input type="search" class="dlFilter" id="lpQ" placeholder="🔎 ' + (lp_.mode === 'cust' ? 'اكتب اسم العميل أو كوده' : 'اكتب اسم الصنف أو كوده') + '..." value="' + escapeHtml(lp_.q) + '" oninput="lp_.q=this.value; lpRenderPick_()">';
+      h += '<input type="search" class="dlFilter" id="lpQ" placeholder="🔎 ' + (lp_.mode === 'cust' ? 'اكتب اسم العميل أو كوده' : 'اكتب اسم الصنف أو كوده') + '..." value="' + escapeHtml(lp_.q) + '" oninput="lp_.q=this.value; lpRenderPickSoon_()">';
       h += '<div id="lpPick"></div>';
     }
     ldBody_().innerHTML = h;
@@ -11741,7 +11764,7 @@
     }
     h += '<button type="button" class="ghost wide" style="margin:4px 0 6px;" onclick="openFieldChq_()">📷 شيكات المناديب بالصور (من التطبيق)</button>';
     h += xlBtn_('chqExcel_()');
-    h += '<input type="search" placeholder="🔎 اسم العميل أو رقم الشيك..." value="' + escapeHtml(chq_.q) + '" oninput="this.setAttribute(\'value\', this.value); chq_.q=this.value; chqList_()" style="margin:4px 0 10px;">';
+    h += '<input type="search" placeholder="🔎 اسم العميل أو رقم الشيك..." value="' + escapeHtml(chq_.q) + '" oninput="this.setAttribute(\'value\', this.value); chq_.q=this.value; chqListSoon_()" style="margin:4px 0 10px;">';
     h += '<div id="chqList"></div>';
     h += '<div class="note" style="margin-top:10px;">من ملف «تحليلي شيكات العملاء» على جهاز الشركة. «تحت التحصيل» = اتودع البنك ولسه ماتحصلش، و«في الخزنة» = لسه ماتودعش. المحصل من ملف «الشيكات المحصلة».</div>';
     ldBody_().innerHTML = h;
@@ -11869,7 +11892,7 @@
     } else {
       h += '<div class="pfMonths csaChips"><button type="button" class="' + (csa_.unit === 'v' ? 'on' : '') + '" onclick="csaSet_(\'unit\', \'v\')">💰 بالجنيه</button><button type="button" class="' + (csa_.unit === 'q' ? 'on' : '') + '" onclick="csaSet_(\'unit\', \'q\')">📦 بالقطعة</button></div>' + chips(CSA_PER_, 'per') + secChips_(csa_.sec, rows, 's', 'csaSec_') + (state.isAdmin ? chips(reps, 'rep') : '') + chips(sorts, 'sort');
     }
-    h += '<input type="search" id="csaQ" placeholder="🔎 اسم العميل أو الكود..." value="' + escapeHtml(csa_.q) + '" oninput="this.setAttribute(\'value\', this.value); csa_.q=this.value; csa_.lim=100; csaList_()" style="margin:4px 0 10px;">';
+    h += '<input type="search" id="csaQ" placeholder="🔎 اسم العميل أو الكود..." value="' + escapeHtml(csa_.q) + '" oninput="this.setAttribute(\'value\', this.value); csa_.q=this.value; csa_.lim=100; csaListSoon_()" style="margin:4px 0 10px;">';
     h += '<div id="csaList"></div>';
     h += xlBtn_('csaExcel_()');
     h += '<div class="note" style="margin-top:10px;">من يومية المبيعات على جهاز الشركة — صافي بعد خصم المرتجعات. القطع من سطور الفواتير (صافي بعد المرتجعات). دوس على أي عميل تشوف فواتيره ومبيعاته شهري / سنوي.</div>';
@@ -13324,7 +13347,7 @@
     callApi('listAsnaf', [state.auth]).then(function(r){ pl_.rows = r || []; plRender_(); }).catch(ldErr_);
   }
   function plRender_(){
-    let h = '<input type="search" class="dlFilter" id="plQ" placeholder="🔎 دوّر على صنف بالاسم أو الكود..." value="' + escapeHtml(pl_.q) + '" oninput="pl_.q=this.value; plRenderList_()">';
+    let h = '<input type="search" class="dlFilter" id="plQ" placeholder="🔎 دوّر على صنف بالاسم أو الكود..." value="' + escapeHtml(pl_.q) + '" oninput="pl_.q=this.value; plRenderListSoon_()">';
     h += '<div id="plList"></div>';
     ldBody_().innerHTML = h;
     plRenderList_();
