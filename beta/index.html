@@ -110,6 +110,7 @@
     --gold:#4b5d3a; --gold-d:#3b4a2d; --gold-bg:#e3ead9; --gold-light:#6b7f54;
     --o1:#3b4a2d; --o2:#4b5d3a; --o3:#2d3823;
     --navy:#3b4a2d; --navy2:#4b5d3a; --navy3:#2d3823;
+    --ocard:var(--card); --oline:var(--border); --mus:var(--gold); --musl:var(--gold-light); --omut:var(--muted); --cream:var(--card2);
     font-family:'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif;
     background:var(--bg) !important;
   }
@@ -193,6 +194,7 @@
   body.adminWide button.primary, body.adminWide button.ghost{font-size:13.5px; padding:10px 20px;}
   body.adminWide button.primary{background:var(--gold); border-color:var(--gold);}
   body.adminWide .chip{background:var(--gold-bg); border-color:var(--border); color:var(--gold-d);}
+  body.adminWide .bigAction{background:var(--gold-bg) !important; color:var(--gold-d) !important;}
   .pfRepTr:hover td{background:var(--card2);}
   .card{
     background:var(--card); border:1px solid var(--border); border-radius:16px;
@@ -3137,7 +3139,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.55.4-beta';
+  const APP_VERSION_ = 'v1.55.5-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
