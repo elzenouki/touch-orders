@@ -2977,7 +2977,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.38.1';
+  const APP_VERSION_ = 'v1.38.2';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -4885,6 +4885,8 @@
   // ================== ملفات Excel ==================
   function downloadBlob_(blob, fileName){
     window.__dlName = fileName;
+    // الآيفون بيتجاهل تنزيل الملفات بالطريقة دي (خصوصًا من التطبيق المتثبّت على الشاشة) — بنفتح قايمة المشاركة بداله
+    if(IS_IOS_ && navigator.share){ iosSaveFile_(blob, fileName); return; }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = fileName;
@@ -4902,7 +4904,33 @@
     const d = new Date();
     return 'touch-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '-' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0') + ext;
   }
+  // الآيفون: مفيش "تنزيل" — الملف بيتحفظ من قايمة المشاركة (حفظ في الملفات / واتساب ...).
+  // Safari بيرفض فتح القايمة لو عدّى وقت بعد الدوسة (تحميل المكتبة + عمل الملف)، فساعتها بنطلّع
+  // زرار "احفظ الملف" والدوسة عليه بتفتح القايمة على طول.
+  async function iosSaveFile_(blob, fileName){
+    const mk = function(n){ return new File([blob], n, { type: shareMime_(blob, fileName) }); };
+    let file = mk(fileName);
+    if(navigator.canShare && !navigator.canShare({ files: [file] })){ file = mk(shareAsciiName_(fileName)); }
+    try{ await navigator.share({ files: [file] }); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+    const ov = document.getElementById('confirmOverlay');
+    document.getElementById('confirmText').innerHTML = '✔ الملف جاهز<br><b>' + escapeHtml(fileName) + '</b><br><br>دوس <b>«📥 احفظ الملف»</b> واختار <b>«حفظ في الملفات»</b> أو ابعته على واتساب.';
+    const yes = document.getElementById('confirmYes'), no = document.getElementById('confirmNo');
+    yes.textContent = '📥 احفظ الملف'; no.textContent = 'إلغاء';
+    ov.hidden = false;
+    no.onclick = function(){ ov.hidden = true; };
+    yes.onclick = function(){
+      ov.hidden = true;
+      navigator.share({ files: [file] }).catch(function(e){
+        if(e && e.name === 'AbortError') return;
+        // آخر حل: اسم ملف إنجليزي (بعض نسخ iOS بترفض الأسماء العربي)
+        const f2 = mk(shareAsciiName_(fileName));
+        navigator.share({ files: [f2] }).catch(function(e2){ if(!(e2 && e2.name === 'AbortError')) showAlertModal_('ماقدرتش أفتح قايمة الحفظ (' + escapeHtml((e2 && e2.name) || 'error') + ') — حدّث الآيفون أو جرّب من Safari', 'error'); });
+      });
+    };
+  }
   async function shareOrDownload_(blob, fileName, mode, retry){
+    if(IS_IOS_ && navigator.share){ return iosSaveFile_(blob, fileName); }
     if(mode !== 'share'){ downloadBlob_(blob, fileName); return; }
     const name = retry ? shareAsciiName_(fileName) : fileName;
     let why = 'unsupported';
