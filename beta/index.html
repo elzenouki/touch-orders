@@ -3160,7 +3160,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.55.9-beta';
+  const APP_VERSION_ = 'v1.55.10-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -3380,9 +3380,10 @@
     syncAdminWide_();
   }
 
-  function goHome(){
+  function goHome(fromBrowser){
     if(t3_) ld3dClose_();
-    if(!document.getElementById('dlOverlay').hidden) dlClose_();
+    if(!document.getElementById('dlOverlay').hidden) dlClose_(fromBrowser);
+    if(!fromBrowser && state.screen != null) navPopN_(1);
     clearMsg();
     state.screen = null;
     state.visit = null;
@@ -3429,13 +3430,14 @@
       document.querySelectorAll('#tabBar button').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === 'route'); });
     } else window.scrollTo({ top: 0, behavior: 'smooth' });
   }
-  function goBack_(){
+  function goBack_(fromBrowser){
     if(t3_) ld3dClose_();
-    if(!document.getElementById('dlOverlay').hidden) dlClose_();
-    if((state.screen === 'visit' || state.screen === 'newcust') && state.backTo === 'customers'){ openScreen('customers'); return; }
-    if(state.screen === 'visit' && state.backTo === 'phone'){ openScreen('phone'); return; }
-    if(state.screen === 'map' && state.backTo){ openScreen(state.backTo); return; }
-    goHome();
+    if(!document.getElementById('dlOverlay').hidden) dlClose_(fromBrowser);
+    const leavingScreen = state.screen != null;
+    if((state.screen === 'visit' || state.screen === 'newcust') && state.backTo === 'customers'){ if(!fromBrowser && leavingScreen) navPopN_(1); openScreen('customers', fromBrowser); return; }
+    if(state.screen === 'visit' && state.backTo === 'phone'){ if(!fromBrowser && leavingScreen) navPopN_(1); openScreen('phone', fromBrowser); return; }
+    if(state.screen === 'map' && state.backTo){ if(!fromBrowser && leavingScreen) navPopN_(1); openScreen(state.backTo, fromBrowser); return; }
+    goHome(fromBrowser);
   }
 
   function handleLogout(){
@@ -3498,12 +3500,13 @@
     }, 60);
   }
 
-  function openScreen(name){
+  function openScreen(name, fromBrowser){
     if(t3_) ld3dClose_();
-    if(!document.getElementById('dlOverlay').hidden) dlClose_();
+    if(!document.getElementById('dlOverlay').hidden) dlClose_(fromBrowser);
     clearMsg();
     state.prevScreen = state.screen;
     state.screen = name;
+    if(!fromBrowser) navPush_();
     if(name === 'customers'){ openCustomers_(); return; }
     if(name === 'newcust'){ openNewCust_(); return; }
     if(name === 'phone'){ openCustomers_(true); return; }
@@ -5340,7 +5343,7 @@
     const f = document.getElementById('rFrom'), t = document.getElementById('rTo'), r = document.getElementById('rRep');
     vs_.from = (f && f.value) || ymd_(bizToday_()); vs_.to = (t && t.value) || vs_.from;
     vs_.rep = state.isAdmin ? ((r && r.value) || '') : ((state.user && state.user.name) || '');
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('🔎 بحث في الزيارات', 'من ' + ymdToDmy_(vs_.from) + ' لـ ' + ymdToDmy_(vs_.to) + ' • ' + (vs_.rep || 'كل المناديب'));
     ldBody_().innerHTML = '<input type="search" class="dlFilter" id="vsQ" placeholder="🔎 اسم العميل أو الكود أو المندوب أو الصنف أو المبلغ..." value="' + escapeHtml(vs_.q) + '" oninput="vs_.q=this.value; vsRenderSoon_()">' +
       '<div class="note" style="margin:0 0 8px;">المدة والمندوب من اختيارات تقرير الزيارات — غيّرهم هناك وارجع دوّر.</div><div id="vsOut"><div class="aiStatus">جاري التحميل...</div></div>';
@@ -5634,27 +5637,61 @@
     qty: '📦 الأصناف المطلوبة', returnQty: '↩ الأصناف المرتجعة', payments: '💵 التحصيلات', newcust: '🆕 العملاء الجدد',
     remote: '📞 من غير زيارة', flags: '📍 بعيد عن المحل / من غير موقع', offplan: '🧭 خارج خط السير', plan: '🗓 خط السير',
   };
+  // ===== زرار "رجوع" الحقيقي بتاع المتصفح/الموبايل (History API) =====
+  // كل خطوة للقدام (فتح أوفرلاي جديد، دخول مستوى متداخل جواه، فتح شاشة موبايل) بتسجّل entry في تاريخ المتصفح.
+  // زرار الرجوع/الإغلاق جوه التطبيق نفسه بيستهلك نفس الـ entry (navSkipCount_)، وزرار رجوع المتصفح الحقيقي بينده نفس دالة الرجوع جوه التطبيق (fromBrowser=true) من غير ما يعمل push/pop تاني.
+  var navSkipCount_ = 0;
+  function navPush_(){ try{ history.pushState({ t: Date.now() }, ''); }catch(e){} }
+  function navPopN_(n){
+    if(!(n > 0)) return;
+    navSkipCount_ += n;
+    try{ history.go(-n); }catch(e){ navSkipCount_ -= n; }
+  }
+  window.addEventListener('popstate', function(){
+    if(navSkipCount_ > 0){ navSkipCount_--; return; }
+    navBrowserBack_();
+  });
+  function navBrowserBack_(){
+    if(!document.getElementById('dlOverlay').hidden){
+      if(dl_.stack.length) dlBack_(true); else dlClose_(true);
+      return;
+    }
+    if(state.screen != null){ goBack_(true); return; }
+    // إحنا في الرئيسية أصلًا — سيب زرار الرجوع يشتغل عادي (يطلع من التطبيق)
+  }
   function dlOpen_(title, sub){
+    const wasHidden = document.getElementById('dlOverlay').hidden;
     document.getElementById('dlTitle').textContent = title;
     document.getElementById('dlSub').textContent = sub || '';
     document.getElementById('dlBody').innerHTML = '<div class="aiStatus">جاري التحميل...</div>';
     document.getElementById('dlOverlay').hidden = false;
     document.body.style.overflow = 'hidden';
+    if(wasHidden) navPush_();
   }
-  function dlClose_(){
+  // بيتنده بدل "dl_.stack = []; dlBackBtn_();" قبل ما تفتح شاشة سايد بار جديدة — بيقفل أي مستوى متداخل كان مفتوح (وبيرجّع تاريخ المتصفح بتاعه) من غير ما يقفل الأوفرلاي نفسه لو كان مفتوح أصلًا
+  function dlReset_(){
+    if(!document.getElementById('dlOverlay').hidden && dl_.stack.length) navPopN_(dl_.stack.length);
+    dl_.stack = [];
+    dlBackBtn_();
+  }
+  function dlClose_(fromBrowser){
+    if(document.getElementById('dlOverlay').hidden) return;
+    const n = dl_.stack.length + 1;
     document.getElementById('dlOverlay').hidden = true;
     document.body.style.overflow = '';
     dl_.stack = [];
+    if(!fromBrowser) navPopN_(n);
     if(typeof isWh_ === 'function' && isWh_() && state.screen === null) whLoad_(true);
   }
-  function dlBack_(){
+  function dlBack_(fromBrowser){
     const prev = dl_.stack.pop();
-    if(!prev){ dlClose_(); return; }
+    if(!prev){ dlClose_(fromBrowser); return; }
     document.getElementById('dlTitle').textContent = prev.title;
     document.getElementById('dlSub').textContent = prev.sub;
     document.getElementById('dlBody').innerHTML = prev.html;
     document.getElementById('dlBody').scrollTop = prev.top;
     dlBackBtn_();
+    if(!fromBrowser) navPopN_(1);
   }
   function dlBackBtn_(){ document.getElementById('dlBack').hidden = !dl_.stack.length; }
   function dlPush_(){
@@ -5662,8 +5699,7 @@
     dl_.stack.push({ title: document.getElementById('dlTitle').textContent, sub: document.getElementById('dlSub').textContent, html: b.innerHTML, top: b.scrollTop });
   }
   function openReportList_(kind, rep, from, to){
-    dl_.stack = [];
-    dlBackBtn_();
+    dlReset_();
     const sub = (rep ? rep + ' • ' : (state.isAdmin ? 'كل المناديب • ' : '')) + (from === to ? from : 'من ' + from + ' لـ ' + to);
     dlOpen_(DL_TITLES_[kind] || 'التفاصيل', sub);
     dl_.cur = { kind: kind, rep: rep, from: from, to: to };
@@ -5957,8 +5993,7 @@
   }
   // ---------- الطلبيات للنسخ (بعد التنزيل للسيستم، أو لأي دفعة قديمة) ----------
   function openDocsForCopy_(title, sub, lines){
-    dl_.stack = [];
-    dlBackBtn_();
+    dlReset_();
     dlOpen_(title, sub);
     const map = {}, order = [];
     lines.forEach(function(l){
@@ -6148,8 +6183,7 @@
     if(state.demo){ toast_('الإكراميات بتتسجل من حافظتي — مش متاحة في التدريب'); return; }
     exp_ = { kind: pre.kind || '', customerCode: pre.customerCode || '', rep: state.isAdmin ? (wal_.rep || '') : '' };
     if(state.isAdmin && !exp_.rep){ showAlertModal_('اختار المندوب الأول', 'error'); return; }
-    dl_.stack = [];
-    dlBackBtn_();
+    dlReset_();
     dlOpen_('💸 إكرامية / مصروف', state.isAdmin ? exp_.rep : 'هيتحسب في حافظتك');
     const custs = (state.rep && state.rep.customers) || [];
     const today = new Date(); const ymd = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
@@ -6233,8 +6267,7 @@
   var usage_ = { rows: [], days: 1, today: '' };
   function openUsage_(days){
     usage_.days = days || 1;
-    dl_.stack = [];
-    dlBackBtn_();
+    dlReset_();
     dlOpen_('📶 استهلاك السيرفر', 'عدد الطلبات اللي كل واحد بعتها للسيرفر');
     const body = document.getElementById('dlBody');
     body.innerHTML = '<div class="aiStatus">جاري التحميل...</div>';
@@ -6330,7 +6363,7 @@
   var oacc_ = { list: [] };
   const OACC_DUR_ = [[12, '12 ساعة'], [24, 'يوم'], [72, '3 أيام'], [168, 'أسبوع'], [24 * 3650, 'لحد ما أقفلها']];
   function openOrdersAccess_(email){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('📦 صلاحية الطلبيات', 'اللي مفتوحله يشوف "الأصناف المطلوبة" و"تصدير الطلبيات" بس');
     sbRpc_('orders_access', { auth: state.auth, act: 'list' }).then(function(l){
       oacc_.list = (l || []).filter(function(r){ return String(r.email || '').toLowerCase() !== OWNER_EMAIL_; })
@@ -6370,7 +6403,7 @@
       toast_(hours ? '🔓 اتفتحت لـ ' + r.name : '🔒 اتقفلت عن ' + r.name);
       oacc_.list = (l || []).filter(function(x){ return String(x.email || '').toLowerCase() !== OWNER_EMAIL_; })
         .sort(function(a, b){ return (b.until ? 1 : 0) - (a.until ? 1 : 0) || String(a.name).localeCompare(String(b.name), 'ar'); });
-      dl_.stack = []; dlBackBtn_();
+      dlReset_();
       document.getElementById('dlTitle').textContent = '📦 صلاحية الطلبيات';
       document.getElementById('dlSub').textContent = 'اللي مفتوحله يشوف "الأصناف المطلوبة" و"تصدير الطلبيات" بس';
       oaccRender_();
@@ -6731,7 +6764,7 @@
   function openLoads_(tab){
     ld_.adm = false;
     ld_.tab = tab || 'pending';
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('🚚 تحميلاتي', 'الطلبيات اللي لسه ماخرجتش وخط سير العربية');
     ldLoadTab_();
   }
@@ -7663,7 +7696,7 @@
         ld_.stops = keepStops; showLoading(false); ld_.multi = null;
         toast_('✔ اتعملت ' + done.length + ' تحميلات: ' + done.map(function(x){ return '#' + x; }).join('، '));
         if(ld_.adm){ ld_.status = 'approved'; openLoadsAdmin_(); return; }
-        dl_.stack = []; dlBackBtn_(); ld_.tab = 'mine'; ldLoadTab_();
+        dlReset_(); ld_.tab = 'mine'; ldLoadTab_();
       }).catch(function(e){
         ld_.stops = keepStops; showLoading(false);
         showAlertModal_((done.length ? 'اتعمل ' + done.length + ' من ' + list.length + ' (' + done.map(function(x){ return '#' + x; }).join('، ') + ') ووقف عند عربية ' + (done.length + 1) + ': ' : '') + e.message, 'error');
@@ -7708,7 +7741,7 @@
             openLoadsAdmin_();
             return;
           }
-          toast_('📨 اتبعتت تحميلة رقم ' + r.serial + ' للمدير'); dl_.stack = []; dlBackBtn_(); ld_.tab = 'mine'; ldLoadTab_();
+          toast_('📨 اتبعتت تحميلة رقم ' + r.serial + ' للمدير'); dlReset_(); ld_.tab = 'mine'; ldLoadTab_();
         })
         .catch(function(e){ showLoading(false); showMsg(e.message, 'error'); });
     };
@@ -8023,7 +8056,7 @@
   }
   function openLoadsAdmin_(){
     ld_.adm = false;
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('🚚 التحميلات', ld_.role === 'warehouse' ? 'أكّد التحميلات اللي اتوافق عليها لما تخرج' : 'وافق على طلبات المناديب وتابع التسليم');
     ldBody_().innerHTML = '<div class="aiStatus">جاري التحميل...</div>';
     Promise.all([ldApi_('list'), ldVehicles_()]).then(function(x){
@@ -9229,6 +9262,7 @@
       dlPush_();
       document.getElementById('dlTitle').textContent = title;
       document.getElementById('dlSub').textContent = sub || '';
+      navPush_();
     }
     dlBackBtn_();
   }
@@ -9288,8 +9322,7 @@
   function openAdminData_(){
     if(!adm_.from){ const t = bizToday_(); adm_.to = ymd_(t); adm_.from = ymd_(addDays_(t, -7)); }
     if(!state.repOptions.length) callApi('bootstrapHome', [state.auth]).then(function(d){ setRepOptions_(d.repOptions); admRender_(); }).catch(function(){});
-    dl_.stack = [];
-    dlBackBtn_();
+    dlReset_();
     dlOpen_('🛠 إدارة البيانات', 'امسح أو صحّح أي حاجة اتسجلت غلط');
     admLoad_();
   }
@@ -9523,7 +9556,7 @@
     const i = loc_.i;
     if(loc_.missing && r.lat != null) adm_.rows.splice(i, 1);
     if(loc_.res) loc_.res.missing = Math.max(0, loc_.res.missing + (r.lat != null ? -1 : 1));
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     const ni = loc_.missing && r.lat != null ? i : i + 1;
     if(goNext && ni < adm_.rows.length){ admRender_(); locEdit_(ni); } else admRender_();
   }
@@ -9721,7 +9754,7 @@
         if(k >= list.length){
           showLoading(false);
           toast_('✅ اتحفظ ' + done + ' موقع' + (fail ? ' — ' + fail + ' ماتحفظوش' : ''));
-          dl_.stack = []; dlBackBtn_(); admLoad_();
+          dlReset_(); admLoad_();
           return;
         }
         const p = list[k];
@@ -9929,7 +9962,7 @@
       return admCall_(act, args).then(function(){
         showLoading(false);
         toast_(act === 'trash_restore' ? '✅ اترجع' : act === 'cust_save' ? '✅ اتحفظ' : act === 'cust_merge' ? '✅ اتدمجوا' : '🗑 اتمسح — تقدر ترجّعه من المحذوفات خلال 30 يوم');
-        if(done) done(); else { dl_.stack = []; dlBackBtn_(); admLoad_(); }
+        if(done) done(); else { dlReset_(); admLoad_(); }
       }).catch(function(e){ showLoading(false); showMsg(e.message, 'error'); });
     });
   }
@@ -9987,7 +10020,7 @@
     ['name', 'phone', 'address', 'area', 'rep', 'system_code', 'notes'].forEach(function(k){ const e = document.getElementById('admF_' + k); if(e) a[k] = e.value.trim(); });
     if(!a.name) return showMsg('الاسم مايبقاش فاضي', 'error');
     showLoading(true);
-    admCall_('cust_save', a).then(function(){ showLoading(false); toast_('✅ اتحفظ'); dl_.stack = []; dlBackBtn_(); admLoad_(); })
+    admCall_('cust_save', a).then(function(){ showLoading(false); toast_('✅ اتحفظ'); dlReset_(); admLoad_(); })
       .catch(function(e){ showLoading(false); showMsg(e.message, 'error'); });
   }
   function admVisitDel_(i){
@@ -10039,7 +10072,7 @@
     admDo_('تمسح الصنف <b>' + escapeHtml(o.item_name || '') + '</b> (' + fmt(Math.abs(+o.qty || 0)) + ')؟' + (o.batch ? '<br><br><b style="color:#a8432f">⚠ اتصدّر للسيستم بالفعل</b>' : ''), 'line_delete', { id: o.id }, function(){
       // نرجع للقايمة ونفتح التفاصيل تاني بعد التحديث
       const back = adm_.back;
-      dl_.stack = []; dlBackBtn_();
+      dlReset_();
       admLoad_().then(function(){ if(back && !adm_.err) back(); });
     });
   }
@@ -10114,7 +10147,7 @@
   function openCustInvoicesFor_(code, name, fresh){
     const c = { code: code, name: name || code };
     invCur_ = c;
-    if(fresh !== false){ dl_.stack = []; dlBackBtn_(); }
+    if(fresh !== false){ dlReset_(); }
     if(fresh === false) dlEnter_('📄 فواتير ' + c.name, 'من سيستم الشركة — آخر 12 شهر');
     else dlOpen_('📄 فواتير ' + c.name, 'من سيستم الشركة — آخر 12 شهر');
     const body = document.getElementById('dlBody');
@@ -10166,7 +10199,7 @@
   // ---------- 📄 فواتير العملاء للمدير: دوّر على أي عميل وشوف فواتيره ----------
   var invSrch_ = { seq: 0, rows: [] };
   function openInvSearch_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('📄 فواتير العملاء', 'دوّر على أي عميل بالاسم أو الكود');
     ldBody_().innerHTML = '<input type="search" id="invQ" placeholder="🔎 اسم العميل أو الكود أو التليفون..." oninput="invSearchSoon_()" style="margin-bottom:10px;">' +
       '<div id="invRes"><div class="empty">اكتب حرفين على الأقل</div></div>';
@@ -10288,7 +10321,7 @@
   // ================== 📋 تقرير العملاء الجدد — كل المناديب، كل واحد في قسمه (بيتا) ==================
   var ncr_ = { from: '', to: '', rep: '', rows: null, loading: false, err: null };
   function openNewCustReport_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('🆕 تقرير العملاء الجدد', 'العملاء اللي اتسجلوا في الفترة المحددة، كل مندوب لوحده');
     if(!ncr_.from){ ncr_.from = ymd_(bizToday_()); ncr_.to = ncr_.from; }
     ncrRenderShell_();
@@ -10409,7 +10442,7 @@
     ldBody_().innerHTML = h;
   }
   function openCustAccList_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('🆕 عميل جديد', 'العملاء اللي اتفتح حسابهم من التطبيق');
     ldBody_().innerHTML = '<div class="aiStatus">جاري التحميل...</div>';
     const seen0 = ncSeen_();
@@ -10684,7 +10717,7 @@
   }
   function spMoney_(v){ return v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
   function openSprice_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('💲 الأسعار الخاصة', 'تصنيع للغير — آخر سعر من السيستم + السعر المتفق عليه');
     spCustsLoad_();
   }
@@ -10773,7 +10806,7 @@
     confirmModal_('تشيل «' + escapeHtml(sp_.cur.name || sp_.cur.acct) + '» من الأسعار الخاصة؟<br><small>الأسعار المتفق عليه بتفضل محفوظة لو رجّعته.</small>', 'شيل', 'رجوع').then(function(ok){
       if(!ok) return;
       showLoading(true);
-      spApi_('unpin', { acct: sp_.cur.acct }).then(function(){ showLoading(false); dl_.stack = []; dlBackBtn_(); spCustsLoad_(); }).catch(function(e){ showLoading(false); showMsg(e.message, 'error'); });
+      spApi_('unpin', { acct: sp_.cur.acct }).then(function(){ showLoading(false); dlReset_(); spCustsLoad_(); }).catch(function(e){ showLoading(false); showMsg(e.message, 'error'); });
     });
   }
   function spCopy_(){
@@ -10787,7 +10820,7 @@
   var stk_ = { rows: null, at: null, limit: 200, f: '', q: '' };
   function stkKey_(){ return 'tf_stock_' + ((state.auth && state.auth.email) || ''); }
   function openStock_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('📦 المخزون', 'من سيستم الشركة');
     if(!stk_.rows){ try{ const c = JSON.parse(localStorage.getItem(stkKey_()) || 'null'); if(c){ stk_.rows = c.rows; stk_.at = c.at; } }catch(e){} }
     if(stk_.rows) stkRender_(); else ldBody_().innerHTML = '<div class="aiStatus">جاري التحميل...</div>';
@@ -10887,7 +10920,7 @@
       .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); });
   }
   function openLoss_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('📉 الفاقد من الطلبات', 'الطلبية قصاد الفاتورة اللي خرجت بعدها');
     if(!ls_.from){ const t = ymd_(bizToday_()); ls_.to = t; ls_.from = t.slice(0, 8) + '01'; if(ls_.from === t) ls_.from = lsAddDays_(t, -30); }
     lsShell_();
@@ -11077,7 +11110,7 @@
     }).filter(function(r){ return !isWhName_(r.rep); });
   }
   function openBalances_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('💳 أرصدة العملاء', 'الرصيد اللي على كل عميل وليه كام يوم');
     const key = 'tf_bal_' + ((state.auth && state.auth.email) || '');
     if(!bl_.rows){ try{ const c = JSON.parse(localStorage.getItem(key) || 'null'); if(c){ bl_.rows = blFix_(c); bl_.up = c.up; } }catch(e){} }
@@ -11377,7 +11410,7 @@
     }).filter(function(c){ return !isWhName_(c.rep); });
   }
   function openCashflow_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('💵 التحصيل المتوقع', 'فواتير بتستحق + شيكات');
     if(!cf_.ym){ const m = cfMonths_(); cf_.ym = m[1]; }
     const key = 'tf_cf_' + ((state.auth && state.auth.email) || '');
@@ -11538,7 +11571,7 @@
       const key = 'tf_cf_' + ((state.auth && state.auth.email) || '');
       try{ const s = JSON.parse(localStorage.getItem(key) || 'null'); if(s){ s.rows.forEach(function(a){ if(String(a[0]) === c.code) a[6] = raw === '' ? null : Number(raw); }); localStorage.setItem(key, JSON.stringify(s)); cf_.rows = cfFix_(s); } }catch(e){}
       toast_('✔ اتحفظت مدة الآجل');
-      dl_.stack = []; dlBackBtn_(); dlOpen_('💵 التحصيل المتوقع', ''); cfRender_();
+      dlReset_(); dlOpen_('💵 التحصيل المتوقع', ''); cfRender_();
     }).catch(function(e){ showLoading(false); showMsg(e.message, 'error'); });
   }
   function cfCopy_(){
@@ -11560,7 +11593,7 @@
       .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); });
   }
   function openLastPrice_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('🏷️ آخر سعر', 'آخر سعر خد بيه العميل الصنف — من فواتير السيستم');
     lp_.sel = null; lp_.data = null; lp_.q = ''; lp_.f = '';
     const key = 'tf_lpl_' + ((state.auth && state.auth.email) || '');
@@ -11650,7 +11683,7 @@
   function ssSaveAll_(L){ try{ localStorage.setItem(ssKey_(), JSON.stringify(L.slice(0, 50))); }catch(e){ toast_('⚠️ الموبايل مش قادر يحفظ'); } }
   function ssNew_(){ const t = ymd_(bizToday_()); return { id: 'SSR-' + t.replace(/-/g, '').slice(2) + '-' + String(Date.now()).slice(-4), date: t }; }
   function openSpecialReq_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('📝 طلب مبيعات خاص', 'Special sales request — املاه واطبعه PDF');
     ss_.cur = null; ssList_();
     if(!lp_.list) lpApi_('list').then(function(r){ lp_.list = { at: Date.now(), c: r.c || [], i: r.i || [] }; }).catch(function(){});
@@ -11746,7 +11779,7 @@
   function chqMonName_(m){ return PF_MONTHS_[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4); }
   function chqKey_(){ return 'tf_chq_' + ((state.auth && state.auth.email) || ''); }
   function openCheques_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_(state.isAdmin ? '🏦 الشيكات' : '🏦 شيكاتي', 'من سيستم الشركة');
     if(!chq_.rows){ try{ const c = JSON.parse(localStorage.getItem(chqKey_()) || 'null'); if(c){ chq_.rows = c.rows; chq_.at = c.at; } }catch(e){} }
     if(chq_.rows) chqRender_();
@@ -11867,7 +11900,7 @@
   };
   const CSA_SORT_ = { top: 'الأكتر شراء', down: 'الأكتر نزول 📉', stop: 'وقفوا شراء ⛔', up: 'الأكتر زيادة 📈' };
   function openCustSalesAll_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_(state.isAdmin ? '🏆 مبيعات العملاء' : '🏆 مبيعات عملائي', 'من سيستم الشركة');
     const key = 'tf_csa_' + ((state.auth && state.auth.email) || '');
     if(csa_.who !== key){ csa_.rows = null; csa_.rep = ''; csa_.who = key; }
@@ -12399,8 +12432,7 @@
     let d;
     try{ d = await walletDoc_(w); }catch(err){ onError(err); return; }
     showLoading(false);
-    dl_.stack = [];
-    dlBackBtn_();
+    dlReset_();
     dlOpen_(justClosed ? '✔ اتقفلت الحافظة — ابعتها' : 'معاينة الحافظة', d.title);
     const body = document.getElementById('dlBody');
     body.innerHTML = '<div class="wPrevBtns"><button class="whatsapp" id="wShareBtn" disabled>جاري تجهيز PDF...</button><button class="ghost" id="wPrintBtn">🖨 طباعة</button></div>' +
@@ -12594,7 +12626,7 @@
   // بيتجمع من نفس تقارير السيرفر الموجودة (الزيارات/الطلبيات/التحصيل/ماتزاروش) — مفيش أي تعديل في السيرفر.
   var rv_ = { data: null };
   function openRepVisits_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('📥 تقرير زيارات مندوب', 'العملاء اللي زارهم والطلبيات والتحصيل واللي ماتزاروش');
     const isAdm = state.isAdmin;
     ldBody_().innerHTML = '<div id="rvFilBox" class="' + (state.isWide ? 'ddFil' : '') + '"><div class="filters" id="rvPresets"></div>' +
@@ -13372,7 +13404,7 @@
   // ================== 💰 قائمة الأسعار (سعر ثابت لكل صنف — بيتحسب عليه قيمة الطلبية) ==================
   var pl_ = { rows: null, q: '' };
   function openPriceList_(){
-    dl_.stack = []; dlBackBtn_();
+    dlReset_();
     dlOpen_('💰 قائمة الأسعار', 'سعر كل صنف — دوس على الرقم وعدّله');
     pl_.q = '';
     ldBody_().innerHTML = '<div class="aiStatus">جاري التحميل...</div>';
