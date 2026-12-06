@@ -3160,7 +3160,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.55.10-beta';
+  const APP_VERSION_ = 'v1.55.11-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -3958,6 +3958,7 @@
         const ncClose = document.getElementById('ncClose').value;
         if(ncClose) ctSave_(r.customer.code, { t: ncClose }, true);
         docsEnqueue_(r.customer.code, r.customer.name || d.name, ncDocs_);
+        if(!r.existed) notifyEventWhatsApp_('newcust', { customerCode: r.customer.code, customerName: r.customer.name || d.name, phone: d.phone, area: d.area });
         showMsg(r.existed ? 'العميل ده متسجل بالفعل — كمّل الزيارة' : 'اتضاف العميل ✔', 'success');
         // جاي من «فتح حساب عميل»: بعد الحفظ نروح على استمارته على طول
         if(state.ncThenAcc){ state.ncThenAcc = false; setView('viewHome'); openCustAccList_(); caOpenRow_(Object.assign({ phone: d.phone, address: d.address, area: d.area, rep: state.user ? state.user.name : '' }, r.customer)); return; }
@@ -4958,7 +4959,7 @@
       }
       showLoading(false);
       if(payment) fchqEnqueue_(v);
-      if(res.orderId) notifyOrderWhatsApp_(res, v, payload);
+      notifyVisitEvents_(res, v, payload);
       afterVisitSaved_(res);
     }catch(err){
       onError(err);
@@ -5093,7 +5094,7 @@
       try{
         const res = await callApi('submitVisit', [state.auth, item.payload, item.reqId]);
         queueSet_(queueGet_().filter(function(x){ return x.reqId !== item.reqId; }));
-        if(res.orderId) notifyOrderWhatsApp_(res, { cust: { code: item.payload.customerCode, name: item.custName } }, item.payload);
+        notifyVisitEvents_(res, { cust: { code: item.payload.customerCode, name: item.custName } }, item.payload);
         if(state.rep){
           state.rep.todayVisits = state.rep.todayVisits || [];
           if(res.date === state.rep.today){ if(res.phone) rememberPhone_(res); else state.rep.todayVisits.push(todayEntry_(res)); }
@@ -10081,6 +10082,13 @@
   // التطبيق بيبعت JSON لـ n8n، وn8n هو اللي بيبني رسالة الواتساب ويبعتها — التطبيق مايعرفش حاجة عن الواتساب نفسه.
   // لازم تتضاف في n8n: عقدة Webhook (POST) على نفس المسار ده، متوصّلة بعقدة واتساب (زي اللي بيبعت الفواتير) على رقمك إنت.
   const ORDER_NOTIFY_URL = 'https://desktop-i2p68qq.taile535be.ts.net/webhook/field-order-placed'; // ← لينك Tailscale Funnel + مسار الـ webhook (زي field-invoices بالظبط)
+  // بيتنده بعد كل زيارة بتتسجل بنجاح — طلبية (PDF) + أي حاجة تانية حصلت في نفس الزيارة (تحصيل/مرتجع) أو زيارة من غير طلبية (نص)
+  function notifyVisitEvents_(res, v, payload){
+    if(res.orderId) notifyOrderWhatsApp_(res, v, payload);
+    if(res.paymentId && res.payment) notifyEventWhatsApp_('payment', { date: res.date || '', customerCode: v.cust.code, customerName: v.cust.name, payment: res.payment });
+    if(res.returnId) notifyEventWhatsApp_('return', { date: res.date || '', customerCode: v.cust.code, customerName: v.cust.name, returns: payload.returns || [] });
+    if(!res.orderId && !res.returnId && !res.paymentId) notifyEventWhatsApp_('visit', { date: res.date || '', customerCode: v.cust.code, customerName: v.cust.name, reason: res.reason || '', notes: payload.notes || '' });
+  }
   function notifyOrderWhatsApp_(res, v, payload){
     try{
       const items = (payload.items || []).map(function(it){ return { code: it.code, name: it.name, qty: it.qty }; });
@@ -10096,6 +10104,13 @@
       };
       // one-way fire-and-forget: لو جهاز الشركة مقفول أو النت فاصل، الطلبية نفسها اتسجلت أصلًا على Supabase عادي
       // text/plain (مش application/json) عشان المتصفح ميبعتش طلب OPTIONS (preflight) — نفس سبب استخدامه مع GAS فوق
+      fetch(ORDER_NOTIFY_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).catch(function(){});
+    }catch(e){}
+  }
+  // باقي الأحداث (زيارة من غير طلبية / تحصيل / مرتجع / عميل جديد) — نفس الـ webhook، برسالة واتساب نصية فورية بدل الـ PDF
+  function notifyEventWhatsApp_(kind, data){
+    try{
+      const body = Object.assign({ kind: kind, rep: (state.user && state.user.name) || '' }, data);
       fetch(ORDER_NOTIFY_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).catch(function(){});
     }catch(e){}
   }
