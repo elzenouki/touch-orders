@@ -3160,7 +3160,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.55.11-beta';
+  const APP_VERSION_ = 'v1.55.12-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -10084,10 +10084,12 @@
   const ORDER_NOTIFY_URL = 'https://desktop-i2p68qq.taile535be.ts.net/webhook/field-order-placed'; // ← لينك Tailscale Funnel + مسار الـ webhook (زي field-invoices بالظبط)
   // بيتنده بعد كل زيارة بتتسجل بنجاح — طلبية (PDF) + أي حاجة تانية حصلت في نفس الزيارة (تحصيل/مرتجع) أو زيارة من غير طلبية (نص)
   function notifyVisitEvents_(res, v, payload){
-    if(res.orderId) notifyOrderWhatsApp_(res, v, payload);
+    // res.orderId ممكن يرجع من الباك إند حتى لو الزيارة من غير طلبية (تحصيل/مرتجع لوحدهم) — مانبعتش إشعار طلبية إلا لو فيه أصناف فعلاً
+    const hasOrder = !!(res.orderId && payload.items && payload.items.length);
+    if(hasOrder) notifyOrderWhatsApp_(res, v, payload);
     if(res.paymentId && res.payment) notifyEventWhatsApp_('payment', { date: res.date || '', customerCode: v.cust.code, customerName: v.cust.name, payment: res.payment });
     if(res.returnId) notifyEventWhatsApp_('return', { date: res.date || '', customerCode: v.cust.code, customerName: v.cust.name, returns: payload.returns || [] });
-    if(!res.orderId && !res.returnId && !res.paymentId) notifyEventWhatsApp_('visit', { date: res.date || '', customerCode: v.cust.code, customerName: v.cust.name, reason: res.reason || '', notes: payload.notes || '' });
+    if(!hasOrder && !res.returnId && !res.paymentId) notifyEventWhatsApp_('visit', { date: res.date || '', customerCode: v.cust.code, customerName: v.cust.name, reason: res.reason || '', notes: payload.notes || '' });
   }
   function notifyOrderWhatsApp_(res, v, payload){
     try{
