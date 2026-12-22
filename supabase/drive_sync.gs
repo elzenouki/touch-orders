@@ -226,9 +226,11 @@ function readSheet_(f, opt) {
     return out;
   } finally {
     if (tmp) {
-      UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + tmp + '?supportsAllDrives=true', {
+      const del = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files/' + tmp + '?supportsAllDrives=true', {
         method: 'delete', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
       });
+      // لو المسح ما نفعش نرميه في سلة المهملات (وده كمان بيخلي جوجل يدّي صلاحية الدرايف الكاملة اللي التحويل محتاجها)
+      if (del.getResponseCode() >= 300) { try { DriveApp.getFileById(tmp).setTrashed(true); } catch (e) {} }
     }
   }
 }
