@@ -118,3 +118,6 @@ revoke all on function public.erp_register(text), public.erp_ingest(text, text, 
   public.erp_log(text, text, text, timestamptz, int, text, text), public.field_sync_status(), erp.key_ok(text) from public;
 grant execute on function public.erp_register(text), public.erp_ingest(text, text, jsonb),
   public.erp_log(text, text, text, timestamptz, int, text, text), public.field_sync_status() to anon, authenticated;
+
+-- 🧪 تجربة من غير كتابة: كام مفتاح من الملف موجود بالفعل
+-- (التعريف الكامل اتطبّق في migration erp_ingest_check) ، ومفتاح التشغيل: erp._ingest_key.enabled + public.erp_enabled(p_key)

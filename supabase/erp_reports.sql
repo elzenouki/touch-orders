@@ -116,9 +116,9 @@ begin
   -- ⏰ المتأخرات: رصيد الإقفال − مدين > 500
   if kind = 'overdue' then
     with bal as (
-      select trim(coalesce(b."الاسم", '')) nm, trim(coalesce(b."حساب العميل", '')) code0,
-             coalesce(b."رصيد الإقفال", 0) - coalesce(b."مدين", 0) amount
-        from erp.customer_balances b
+      select trim(coalesce(cb."الاسم", '')) nm, trim(coalesce(cb."حساب العميل", '')) code0,
+             coalesce(cb."رصيد الإقفال", 0) - coalesce(cb."مدين", 0) amount
+        from erp.customer_balances cb
     ), f as (
       select bal.*, na.a name_acct, coalesce(nullif(code0, ''), na.a, '') code1
         from bal left join erp.v_name_acct na on na.k = erp.nk(bal.nm)
@@ -350,9 +350,9 @@ begin
     acct := left(trim(coalesce(b->>'acct', '')), 40);
     if act = 'custs' then
       select coalesce(jsonb_agg(jsonb_build_object('acct', acct, 'name', coalesce(name, ''), 'items', items, 'last', coalesce(last, ''), 'saved', saved) order by added_at), '[]') into res from (
-        select c.acct, coalesce(c.name, max(i."الأسم"::text)) name, count(distinct i."رقم الصنف") items, max(i."التاريخ")::text last,
-               (select count(*) from erp.field_special_prices p where p.acct = c.acct) saved, c.added_at
-          from erp.field_special_cust c left join erp.invoices i on trim(coalesce(i."حساب الفواتير", i."رقم الحساب")::text) = c.acct
+        select c.acct, coalesce(c.name, max(iv."الأسم"::text)) name, count(distinct iv."رقم الصنف") items, max(iv."التاريخ")::text last,
+               (select count(*) from erp.field_special_prices sp where sp.acct = c.acct) saved, c.added_at
+          from erp.field_special_cust c left join erp.invoices iv on trim(coalesce(iv."حساب الفواتير", iv."رقم الحساب")::text) = c.acct
          group by c.acct, c.name, c.added_at) x;
       return jsonb_build_object('ok', true, 'result', jsonb_build_object('rows', res));
     elsif act = 'search' then
@@ -381,9 +381,9 @@ begin
         select code, max(item) item, count(*) n, sum(qty) qty, max(d)::text last, (array_agg(up order by d desc))[1] last_up,
                (array_agg(round(net, 2) order by d desc))[1] last_net, min(up) min_up, max(up) max_up from l group by code
       ), x as (
-        select coalesce(s.code, p.code) code, coalesce(s.item, p.item) item, s.n, s.qty, s.last, s.last_up, s.last_net, s.min_up, s.max_up,
-               p.price, p.note, p.updated_at::text saved_at, p.updated_by saved_by
-          from s full join (select * from erp.field_special_prices pp where pp.acct = left(trim(coalesce(b->>'acct', '')), 40)) p on p.code = s.code
+        select coalesce(s.code, sp.code) code, coalesce(s.item, sp.item) item, s.n, s.qty, s.last, s.last_up, s.last_net, s.min_up, s.max_up,
+               sp.price, sp.note, sp.updated_at::text saved_at, sp.updated_by saved_by
+          from s full join (select * from erp.field_special_prices pp where pp.acct = left(trim(coalesce(b->>'acct', '')), 40)) sp on sp.code = s.code
       )
       select coalesce(jsonb_agg(jsonb_build_object('code', code, 'item', coalesce(item, ''), 'n', n, 'qty', qty, 'last', coalesce(last, ''), 'last_up', last_up, 'last_net', last_net,
                'min_up', min_up, 'max_up', max_up, 'price', price, 'note', coalesce(note, ''), 'saved_at', coalesce(saved_at, ''), 'saved_by', coalesce(saved_by, ''))
@@ -438,7 +438,7 @@ begin
       union all
       select trim("حساب العميل"), "الفاتورة", "التاريخ", sum("مبلغ الفاتورة") from erp.sales_journal_2025 where "التاريخ" < '2026-01-01' group by 1, 2, 3 having sum("مبلغ الفاتورة") > 0
     ), cum as (
-      select i.a, i.d, i.v, sum(i.v) over (partition by i.a order by i.d desc, i.f desc rows unbounded preceding) c from inv i join bal using (a)
+      select iv.a, iv.d, iv.v, sum(iv.v) over (partition by iv.a order by iv.d desc, iv.f desc rows unbounded preceding) c from inv iv join bal using (a)
     ), info as (
       select distinct on (a) a, rep, grp from (
         select trim("حساب الفاتورة") a, "مجموعة العمولات" rep, "مجموعة العملاء" grp, "التاريخ" d from erp.sales_journal where coalesce("مجموعة العمولات", '') <> ''
@@ -539,7 +539,7 @@ begin
       union all
       select trim("حساب العميل"), "الفاتورة"::text, "التاريخ"::date, sum("مبلغ الفاتورة") from erp.sales_journal_2025 where "التاريخ" < '2026-01-01' group by 1, 2, 3 having sum("مبلغ الفاتورة") > 0
     ), cum as (
-      select i.a, i.f, i.d, i.v, sum(i.v) over (partition by i.a order by i.d desc, i.f desc rows unbounded preceding) c from inv i join bal using (a)
+      select iv.a, iv.f, iv.d, iv.v, sum(iv.v) over (partition by iv.a order by iv.d desc, iv.f desc rows unbounded preceding) c from inv iv join bal using (a)
     ), op as (
       select cum.a, cum.f, cum.d, round(least(cum.v, bal.b - (cum.c - cum.v))) o from cum join bal using (a) where cum.c - cum.v < bal.b
     ), ln as (
