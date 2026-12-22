@@ -554,6 +554,22 @@
   .batchRow button{border:1px solid var(--border); background:var(--card2); border-radius:9px; padding:6px 10px; font-family:inherit; font-weight:800; font-size:12.5px; color:var(--navy); cursor:pointer;}
   /* ===== تقرير آخر اليوم PDF ===== */
   #pdfStage{position:fixed; left:-12000px; top:0; width:794px; z-index:-1; pointer-events:none;}
+  .invPdf .invPg{width:794px; box-sizing:border-box; padding:22px 26px; background:#fff; color:#000; direction:rtl; font-family:Tahoma,Arial,sans-serif; font-size:11px;}
+  .invPdf .ip-top-grid{display:flex; justify-content:space-between; gap:20px; margin-bottom:14px;}
+  .invPdf .ip-client-col{flex:1; text-align:right;} .invPdf .ip-mid-col{flex:1; text-align:center;}
+  .invPdf .ip-kv{margin-bottom:6px;} .invPdf .ip-kv .ipv{margin-right:4px;}
+  .invPdf .ip-title{font-size:13px; margin-bottom:8px;}
+  .invPdf .ip-meta-row{display:flex; justify-content:center; gap:10px; margin-bottom:4px;}
+  .invPdf .ip-meta-row .ipk{min-width:60px; text-align:right;} .invPdf .ip-meta-row .ipv{min-width:90px; text-align:left;}
+  .invPdf table.ip-items{width:100%; border-collapse:collapse; font-size:10.5px; margin-top:6px;}
+  .invPdf table.ip-items th{border:1px solid #888; padding:5px 6px; font-weight:700; text-align:center;}
+  .invPdf table.ip-items td{border:1px solid #888; padding:4px 6px;}
+  .invPdf table.ip-items td.ipr{text-align:right;} .invPdf table.ip-items td.ipc{text-align:center;}
+  .invPdf .ip-grand{margin-top:26px;}
+  .invPdf .ip-grand-label{font-size:12px; text-decoration:underline; font-weight:700; margin-bottom:8px;}
+  .invPdf .ip-grand-value{font-size:14px; font-weight:700; margin-bottom:10px;}
+  .invPdf .ip-grand-words{font-size:11px; text-align:right; margin-bottom:20px;}
+  .invPdf .ip-legal{font-size:9.5px; color:#333; text-align:center; line-height:1.7; max-width:600px; margin:0 auto;}
   .pdfPage{width:794px; height:1123px; box-sizing:border-box; padding:30px 34px 22px; background:#fff; color:#0C1730; direction:rtl;
     font-family:'Cairo','Tajawal','Segoe UI',Tahoma,Arial,sans-serif; display:flex; flex-direction:column; margin-bottom:10px;}
   .pdfPage .pTop{display:flex; justify-content:space-between; font-size:11px; color:#8B8676; border-bottom:2px solid #C9A24B; padding-bottom:6px; margin-bottom:12px; font-weight:700;}
@@ -2977,7 +2993,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.38.3';
+  const APP_VERSION_ = 'v1.39.0';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -3950,6 +3966,37 @@
   // طابور رفع الشيكات: بيتحفظ على الموبايل لحد ما يوصل لجهاز الشركة (حتى لو مفيش نت أو الجهاز مقفول)
   // بيروح لنفس فلو «تقارير التطبيق» (kind=fchq) — ده المسار المتاح على النت من جهاز الشركة
   const FCHQ_URL_ = function(){ return INVOICES_URL.replace(/\/webhook\/[^\/]+$/, '/webhook/field-reports'); };
+  // 📊 التقارير والفواتير بقت من Supabase مباشرة (erp.*) — ملفات الدرايف بتوصل لها بسكريبت جوجل، من غير جهاز الشركة
+  // نفس شكل الطلب (e, p, kind, act...) ونفس شكل الرد {ok, result} اللي كان n8n بيرجّعه
+  const FR_URL_ = SB_RPC_URL.replace(/\/api$/, '/field_reports');
+  const FI_URL_ = SB_RPC_URL.replace(/\/api$/, '/field_invoices');
+  function sbForm_(url, b, signal){
+    const o = {}; b.forEach(function(v, k){ o[k] = v; });
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_PUBLIC_KEY }, body: JSON.stringify({ b: o }), cache: 'no-store', signal: signal });
+  }
+  function frFetch_(b, signal){ return sbForm_(FR_URL_, b, signal); }
+  // 🕒 آخر تحديث لكل ملف من ملفات الدرايف (اللي سكريبت جوجل بيبعتها) — بيتعرض تحت التقارير
+  var syncSt_ = { d: null, t: 0, p: null };
+  const SYNC_NAMES_ = { journal: 'اليومية', invoices: 'السيلز', cash: 'النقدي', cheque_coll: 'الشيكات المحصلة', cheques: 'تحليلي الشيكات', balances: 'الأرصدة', stock: 'المخزون' };
+  function syncStatusLoad_(){
+    if(syncSt_.p) return syncSt_.p;
+    if(syncSt_.d && Date.now() - syncSt_.t < 300000) return Promise.resolve(syncSt_.d);
+    syncSt_.p = fetch(SB_RPC_URL.replace(/\/api$/, '/field_sync_status'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_PUBLIC_KEY }, body: '{}', cache: 'no-store' })
+      .then(function(r){ return r.json(); })
+      .then(function(d){ if(d && typeof d === 'object' && !d.code){ syncSt_.d = d; syncSt_.t = Date.now(); } return syncSt_.d; }, function(){ return syncSt_.d; })
+      .finally(function(){ syncSt_.p = null; });
+    return syncSt_.p;
+  }
+  function syncFoot_(kinds){
+    const d = syncSt_.d;
+    if(!d || Date.now() - syncSt_.t > 300000) syncStatusLoad_();
+    if(!d) return '';
+    const parts = kinds.filter(function(k){ return d[k]; }).map(function(k){
+      const x = d[k];
+      return SYNC_NAMES_[k] + ' ' + ovAgo_(x.file_modified || x.at) + (x.status === 'error' && state.isAdmin ? ' ⚠️' : '');
+    });
+    return parts.length ? '<div class="note" style="margin-top:6px;">🕒 آخر تحديث للملفات: ' + parts.join(' • ') + '</div>' : '';
+  }
   let fchqMem_ = null, fchqBusy_ = false;
   function fchqQ_(){ if(fchqMem_) return fchqMem_; try{ fchqMem_ = JSON.parse(localStorage.getItem('tf_chq_up') || '[]'); }catch(e){ fchqMem_ = []; } return fchqMem_; }
   function fchqSave_(){ try{ localStorage.setItem('tf_chq_up', JSON.stringify(fchqQ_())); }catch(e){} }
@@ -3971,7 +4018,7 @@
         const x = q[0], b = new URLSearchParams();
         b.set('e', state.auth.email || ''); b.set('p', state.auth.pin || ''); b.set('kind', x.k || 'fchq'); b.set('act', x.act || 'add');
         Object.keys(x).forEach(function(k){ if(k !== 'k' && k !== 'act') b.set(k, x[k] == null ? '' : String(x[k])); });
-        const r = await fetch(FCHQ_URL_(), { method: 'POST', body: b, cache: 'no-store' }).then(function(r){ return r.json(); });
+        const r = await frFetch_(b).then(function(r){ return r.json(); });
         if(!r || r.ok !== true) break;
         q.shift(); fchqSave_();
       }
@@ -3986,8 +4033,8 @@
     const b = new URLSearchParams();
     b.set('e', (state.auth && state.auth.email) || ''); b.set('p', (state.auth && state.auth.pin) || ''); b.set('kind', 'fchq'); b.set('act', act);
     Object.keys(extra || {}).forEach(function(k){ b.set(k, extra[k]); });
-    return fetch(FCHQ_URL_(), { method: 'POST', body: b, cache: 'no-store' })
-      .then(function(r){ return r.json(); }, function(){ throw new Error('جهاز الشركة مش متاح دلوقتي — جرّب كمان شوية'); })
+    return frFetch_(b)
+      .then(function(r){ return r.json(); }, function(){ throw new Error('السيرفر مش متاح دلوقتي — جرّب كمان شوية'); })
       .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); });
   }
   function openFieldChq_(){
@@ -4450,8 +4497,8 @@
   function staleApi_(code){
     const b = new URLSearchParams();
     b.set('e', (state.auth && state.auth.email) || ''); b.set('p', (state.auth && state.auth.pin) || ''); b.set('kind', 'staleitems'); b.set('code', code); b.set('days', '90');
-    return fetch(FCHQ_URL_(), { method: 'POST', body: b, cache: 'no-store' })
-      .then(function(r){ return r.json(); }, function(){ throw new Error('جهاز الشركة مش متاح دلوقتي — جرّب كمان شوية'); })
+    return frFetch_(b)
+      .then(function(r){ return r.json(); }, function(){ throw new Error('السيرفر مش متاح دلوقتي — جرّب كمان شوية'); })
       .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); });
   }
   function openStale_(){
@@ -7854,7 +7901,7 @@
       .catch(function(e){ showLoading(false); showMsg(e.message, 'error'); });
   }
   // ================== 📈 البيع والتحصيل (من السيستم) ==================
-  // بيتحسب على جهاز الشركة من يومية المبيعات + النقدي + الشيكات (نفس "الموقف") — ورك فلو "تقارير التطبيق — من الجهاز"
+  // بيتحسب في السيستم من يومية المبيعات + النقدي + الشيكات (نفس "الموقف") — ورك فلو "تقارير التطبيق — من الجهاز"
   var pf_ = { rows: null, synced: null, ym: '', rep: '', sec: '' };
   // الأقسام من «مجموعة العملاء» في السيستم (الجهاز بيبعت sec مع كل صف)
   const SEC_LIST_ = { '': 'كل الأقسام', 'جملة': 'الجملة', 'قطاعي': 'القطاعي', 'ماركت': 'الماركت', 'خاص': 'خاص', 'أخرى': 'أخرى' };
@@ -7870,19 +7917,20 @@
   function pfNowYm_(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
   // التقارير دي بتتقري من جهاز الشركة على طول (n8n ← Postgres) — نفس طريق فواتير التاجر، مفيش نسخ لـ Supabase
   function localReport_(kind){
+    syncStatusLoad_();
     const ctrl = window.AbortController ? new AbortController() : null;
     const timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 45000) : null;
     const b = new URLSearchParams();
     b.set('e', (state.auth && state.auth.email) || ''); b.set('p', (state.auth && state.auth.pin) || ''); b.set('kind', kind);
-    return fetch(INVOICES_URL.replace(/\/webhook\/[^\/]+$/, '/webhook/field-reports'), { method: 'POST', body: b, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
-      .then(function(r){ return r.json(); }, function(){ throw new Error('جهاز الشركة مش متاح دلوقتي — جرّب كمان شوية'); })
-      .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); }, function(e){ throw e.message ? e : new Error('جهاز الشركة مش متاح دلوقتي'); })
+    return frFetch_(b, ctrl ? ctrl.signal : undefined)
+      .then(function(r){ return r.json(); }, function(){ throw new Error('السيرفر مش متاح دلوقتي — جرّب كمان شوية'); })
+      .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); }, function(e){ throw e.message ? e : new Error('السيرفر مش متاح دلوقتي'); })
       .finally(function(){ if(timer) clearTimeout(timer); });
   }
   function pfApi_(){ return localReport_('perf'); }
   function openPerf_(){
     pf_.ym = pfNowYm_(); pf_.rep = '';
-    dlEnter_('📈 ' + (state.isAdmin ? 'بيع وتحصيل المناديب' : 'بيعي وتحصيلي'), 'من جهاز الشركة');
+    dlEnter_('📈 ' + (state.isAdmin ? 'بيع وتحصيل المناديب' : 'بيعي وتحصيلي'), 'من سيستم الشركة');
     const key = 'tf_pf_' + ((state.auth && state.auth.email) || '');
     if(!pf_.rows){ try{ const c = JSON.parse(localStorage.getItem(key) || 'null'); if(c){ pf_.rows = c.rows; pf_.synced = c.synced; } }catch(e){} }
     if(pf_.rows) pfRender_(); else ldBody_().innerHTML = '<div class="aiStatus">جاري التحميل...</div>';
@@ -7921,7 +7969,7 @@
     const ytd = pfSum_(repRows.filter(function(r){ return r.ym.slice(0, 4) === yr && r.ym <= pf_.ym; }));
     const repName = pf_.rep ? (all0.find(function(r){ return r.rep === pf_.rep; }) || {}) : null;
     document.getElementById('dlTitle').textContent = '📈 ' + (pf_.rep ? (repName.app || pf_.rep) : state.isAdmin ? 'بيع وتحصيل المناديب' : 'بيعي وتحصيلي');
-    document.getElementById('dlSub').textContent = 'من جهاز الشركة' + (pf_.synced ? ' • اتحسب ' + ovAgo_(pf_.synced) : '');
+    document.getElementById('dlSub').textContent = 'من سيستم الشركة' + (pf_.synced ? ' • اتحسب ' + ovAgo_(pf_.synced) : '');
     let h = '';
     if(state.isAdmin && pf_.rep) h += '<button type="button" class="rLink" style="margin-bottom:8px;" onclick="pf_.rep=\'\'; pfRender_()">← كل المناديب</button>';
     if(!state.isAdmin && !all0.length){
@@ -7966,14 +8014,15 @@
       }).join('') : '<div class="empty">مفيش أرقام في الشهر ده</div>';
       if(list.some(function(x){ return !x.app; })) h += '<div class="note" style="margin-top:6px;">«مش متربط بحساب» = الاسم في السيستم مش زي اسم المندوب في التطبيق، فالمندوب مش هيشوف أرقامه. اربطه: في Supabase افتح جدول <b>reps</b> واكتب اسمه زي السيستم بالظبط في عمود <b>sys_name</b> قدام حسابه.</div>';
     }
-    h += '<div class="note" style="margin-top:10px;">الأرقام من يومية المبيعات والتحصيل (نقدي + شيكات) على جهاز الشركة — نفس تقرير «الموقف».</div>';
+    h += '<div class="note" style="margin-top:10px;">الأرقام من يومية المبيعات والتحصيل (نقدي + شيكات) في السيستم — نفس تقرير «الموقف».</div>';
+    h += syncFoot_(['journal','cash','cheque_coll']);
     ldBody_().innerHTML = h;
     ldBody_().querySelectorAll('.pfRep').forEach(function(b){ b.onclick = function(){ pf_.rep = b.dataset.rep; pfRender_(); ldBody_().scrollTop = 0; }; });
     const on = ldBody_().querySelector('.pfMonths .on'); if(on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
 
   // ================== 💰 المتأخرات ==================
-  // بتتحسب على جهاز الشركة من أرصدة العملاء (رصيد الإقفال − مدين > 500) — ورك فلو "تقارير التطبيق — من الجهاز"
+  // بتتحسب في السيستم من أرصدة العملاء (رصيد الإقفال − مدين > 500) — ورك فلو "تقارير التطبيق — من الجهاز"
   // المندوب: متأخرات عملاؤه بس • المدير: الكل متقسم على المناديب
   var ov_ = { rows: null, at: 0, synced: null, rep: '', q: '', walletByCode: null, walletByName: null };
   function ovApi_(){ return localReport_('overdue'); }
@@ -8062,7 +8111,8 @@
     h += '<input type="search" class="dlFilter" id="ovQ" placeholder="🔎 دوّر على عميل بالاسم أو الكود أو المنطقة..." value="' + escapeHtml(ov_.q) + '" oninput="ov_.q=this.value; ovRenderList_()">';
     h += '<div id="ovList"></div>';
     if(rows.length) h += '<button type="button" class="copyBtn wide" onclick="ovCopy_()">📋 نسخ القايمة (الكود | الاسم | المتأخرات' + (state.isAdmin ? ' | المندوب' : '') + ')</button>';
-    h += '<div class="note" style="margin-top:8px;">المتأخرات = رصيد الإقفال − المدين، واللي فوق 500 ج بس — من جهاز الشركة على طول. لو عميل عنده دفعة لسه في حافظة مندوب مفتوحة (ما دخلتش السيستم)، هتبان تحت اسمه.</div>';
+    h += '<div class="note" style="margin-top:8px;">المتأخرات = رصيد الإقفال − المدين، واللي فوق 500 ج بس — من ملف الأرصدة في السيستم. لو عميل عنده دفعة لسه في حافظة مندوب مفتوحة (ما دخلتش السيستم)، هتبان تحت اسمه.</div>';
+    h += syncFoot_(['balances']);
     ldBody_().innerHTML = h;
     ldBody_().querySelectorAll('.ovRep').forEach(function(b){ b.onclick = function(){ ov_.rep = b.dataset.rep; ovRender_(); ldBody_().scrollTop = 0; }; });
     ovRenderList_(rows);
@@ -9576,8 +9626,7 @@
     b.set('e', (state.auth && state.auth.email) || '');
     b.set('p', (state.auth && state.auth.pin) || '');
     Object.keys(params).forEach(function(k){ b.set(k, params[k]); });
-    // form-urlencoded = طلب بسيط، المتصفح مش بيبعت OPTIONS قبله
-    return fetch(INVOICES_URL, { method: 'POST', body: b, signal: signal, cache: 'no-store' });
+    return sbForm_(FI_URL_, b, signal);
   }
   function invCacheGet_(c){ try{ return JSON.parse(localStorage.getItem(INV_CACHE_ + c) || 'null'); }catch(e){ return null; } }
   function invCacheSet_(c, v){ try{ localStorage.setItem(INV_CACHE_ + c, JSON.stringify({ t: Date.now(), v: v })); }catch(e){} }
@@ -9622,10 +9671,107 @@
       .then(function(r){ if(!document.getElementById('dlOverlay').hidden) body.innerHTML = invHtml_(r.data, r.at, !r.fresh); })
       .catch(function(err){
         if(err && err.denied) body.innerHTML = '<div class="aiStatus err">' + escapeHtml(err.message) + '</div>';
-        else if(!cached) body.innerHTML = '<div class="aiStatus err">جهاز الشركة مش متاح دلوقتي — جرّب كمان شوية</div>';
+        else if(!cached) body.innerHTML = '<div class="aiStatus err">السيرفر مش متاح دلوقتي — جرّب كمان شوية</div>';
       });
   }
-  // PDF الفاتورة بنفس شكل ورك فلو "اصدار الفواتير" — بيتعمل على جهاز الشركة (n8n + Gotenberg)
+  // PDF الفاتورة بنفس شكل ورك فلو "اصدار الفواتير" بالظبط — البيانات من Supabase والـ PDF بيتعمل على الموبايل نفسه
+  const INV_EAST_ = { '0': '٠', '1': '١', '2': '٢', '3': '٣', '4': '٤', '5': '٥', '6': '٦', '7': '٧', '8': '٨', '9': '٩' };
+  function invEast_(x){ return String(x).replace(/[0-9]/g, function(d){ return INV_EAST_[d]; }); }
+  function invFmt2_(n){ return invEast_(Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })); }
+  function invFmtN_(n){ return invEast_(Number(n).toLocaleString('en-US')); }
+  function invWords_(num){
+    const ones = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+    const onesF = ['', 'إحدى', 'اثنتان', 'ثلاث', 'أربع', 'خمس', 'ست', 'سبع', 'ثماني', 'تسع'];
+    const tens = ['', 'عشرة', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+    const teens = ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+    const hundreds = ['', 'مائة', 'مائتان', 'ثلاثمائة', 'أربعمائة', 'خمسمائة', 'ستمائة', 'سبعمائة', 'ثمانمائة', 'تسعمائة'];
+    function three(n, fem){
+      n = Math.floor(n); if(n === 0) return '';
+      const h = Math.floor(n / 100), t = Math.floor((n % 100) / 10), o = n % 10, parts = [];
+      if(h) parts.push(hundreds[h]);
+      if(t === 1) parts.push(teens[o]);
+      else {
+        const seg = [];
+        if(o) seg.push(fem ? onesF[o] : ones[o]);
+        if(t) seg.push(tens[t]);
+        if(seg.length === 2) parts.push(seg[0] + ' و' + seg[1]); else if(seg.length) parts.push(seg[0]);
+      }
+      return parts.join(' و');
+    }
+    function group(n, sg, du, pl, fem){
+      n = Math.floor(n); if(n === 0) return ''; if(n === 1) return sg; if(n === 2) return du;
+      if(n >= 3 && n <= 10) return three(n, true) + ' ' + pl;
+      return three(n, fem) + ' ' + sg;
+    }
+    const ip = Math.floor(num), pia = Math.round((num - ip) * 100);
+    const mil = Math.floor(ip / 1000000), th = Math.floor((ip % 1000000) / 1000), rest = ip % 1000, segs = [];
+    if(mil) segs.push(group(mil, 'مليون', 'مليونان', 'ملايين', false));
+    if(th) segs.push(group(th, 'ألف', 'ألفان', 'آلاف', false));
+    if(rest) segs.push(three(rest, false));
+    let text = segs.filter(Boolean).join(' و'); if(!text) text = 'صفر';
+    let res = text + ' جنيهاً مصرياً';
+    if(pia > 0) res += ' و' + three(pia, true) + ' قرشاً';
+    return res + ' فقط لا غير';
+  }
+  function invPdfPageHtml_(d, inv){
+    let sub = 0, disc = 0, rows = '';
+    (inv.lines || []).forEach(function(l){
+      const amount = Number(l.amount) || 0, dc = Number(l.disc) || 0;
+      const pct = (amount + dc) > 0 ? ((dc / (amount + dc)) * 100).toFixed(2) : '0.00';
+      sub += amount + dc; disc += dc;
+      rows += '<tr><td class="ipc">' + escapeHtml(l.id || '') + '</td><td class="ipr">' + escapeHtml(l.name || '') + '</td><td class="ipc">' + invFmtN_(Number(l.qty) || 0) +
+        '</td><td class="ipc">pcs</td><td class="ipc">' + invFmt2_(Number(l.price) || 0) + '</td><td class="ipc">' + invEast_(pct) + '%</td><td class="ipc">' + invFmt2_(amount) + '</td></tr>';
+    });
+    const net = sub - disc, tp = sub > 0 ? ((disc / sub) * 100).toFixed(2) : '0.00';
+    return '<div class="invPg"><div class="ip-top-grid"><div class="ip-client-col">' +
+      '<div class="ip-kv"><span class="ipk">أسم العميل:</span><span class="ipv">' + escapeHtml(d.customerName || '') + '</span></div>' +
+      '<div class="ip-kv"><span class="ipk">كود العميل:</span><span class="ipv">' + escapeHtml(d.customerCode || '') + '</span></div>' +
+      '<div class="ip-kv"><span class="ipk">عنوان العميل:</span><span class="ipv"></span></div></div>' +
+      '<div class="ip-mid-col"><div class="ip-title">بيان عرض الاسعار</div>' +
+      '<div class="ip-meta-row"><span class="ipk">الرقم</span><span class="ipv">' + escapeHtml(inv.no || '') + '</span></div>' +
+      '<div class="ip-meta-row"><span class="ipk">التاريخ</span><span class="ipv">' + escapeHtml(inv.date || '') + '</span></div>' +
+      '<div class="ip-meta-row"><span class="ipk">الصفحه</span><span class="ipv">' + invEast_('1') + ' من ' + invEast_('1') + '</span></div>' +
+      '<div class="ip-meta-row"><span class="ipk">أمر التوريد</span><span class="ipv">' + escapeHtml(inv.so || '') + '</span></div>' +
+      '<div class="ip-meta-row"><span class="ipk">المندوب</span><span class="ipv">' + escapeHtml(d.salesRep || '') + '</span></div></div></div>' +
+      '<table class="ip-items"><thead><tr><th>رقم الصنف</th><th class="ipr">الوصف</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>نسبة الخصم</th><th>إجمالى القيمة</th></tr></thead><tbody>' + rows +
+      '<tr class="ip-sum"><td colspan="6" class="ipr">القيمة الأجمالية</td><td class="ipc">' + invFmt2_(sub) + '</td></tr>' +
+      '<tr class="ip-sum"><td colspan="6" class="ipr">خصم تجارى ' + invEast_(tp) + '%</td><td class="ipc">' + invFmt2_(disc) + '</td></tr>' +
+      '<tr class="ip-sum"><td colspan="6" class="ipr"><strong>المبلغ الصافى</strong></td><td class="ipc"><strong>' + invFmt2_(net) + '</strong></td></tr></tbody></table>' +
+      '<div class="ip-grand"><div class="ip-grand-label">إجمالي الفاتورة</div><div class="ip-grand-value">' + invFmt2_(net) + '</div><div class="ip-grand-words">' + invWords_(net) + '</div></div>' +
+      '<div class="ip-legal">برجاء مطابقة رصيد الحساب لديكم مع رصيد المذكور اعلاه<br>استلمت البضاعة الموضحة أعلاه بحالة جيدة جداً و موافق على أسعارها و تعتبر في ذمتي لحين تمام سداد قيمتها ' +
+      'و لا تبرأ ذمتي إلا بإستلام الإيصال الدال على تمام السداد و هذا ايصال منى بذلك</div></div>';
+  }
+  async function invPdfBlob_(d){
+    await Promise.all([ensureHtml2CanvasLoaded_(), ensureJsPdfLoaded_()]);
+    const stage = document.createElement('div');
+    stage.id = 'pdfStage';
+    stage.className = 'invPdf';
+    stage.innerHTML = d.invoices.map(function(inv){ return invPdfPageHtml_(d, inv); }).join('');
+    document.body.appendChild(stage);
+    try{
+      if(document.fonts && document.fonts.ready) await document.fonts.ready;
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+      const pages = stage.querySelectorAll('.invPg');
+      let first = true;
+      for(let i = 0; i < pages.length; i++){
+        const canvas = await html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', logging: false });
+        // فاتورة طويلة: بنقسمها على كذا صفحة A4
+        const pageH = Math.floor(canvas.width * 297 / 210);
+        for(let y = 0; y < canvas.height; y += pageH){
+          const h = Math.min(pageH, canvas.height - y);
+          const part = document.createElement('canvas');
+          part.width = canvas.width; part.height = h;
+          part.getContext('2d').drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+          if(!first) pdf.addPage();
+          first = false;
+          pdf.addImage(part.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, h / canvas.width * 210);
+        }
+      }
+      return pdf.output('blob');
+    } finally {
+      stage.remove();
+    }
+  }
   var invPdfCache_ = {};
   function invPdf_(box){
     const cu = invCur_ || (state.visit && state.visit.cust);
@@ -9648,16 +9794,16 @@
     const prm = { acct: v.cust.code, pdf: '1' };
     if(inv) prm.inv = inv;
     invPost_(prm, ctrl ? ctrl.signal : undefined)
-      .then(function(r){
-        const ct = r.headers.get('content-type') || '';
-        if(r.ok && ct.indexOf('pdf') !== -1) return r.blob();
-        return r.json().then(function(d){ throw new Error((d && d.error) || 'تعذر عمل الفاتورة'); });
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d || d.ok !== true || !Array.isArray(d.invoices)) throw new Error((d && d.error) || 'تعذر عمل الفاتورة');
+        return invPdfBlob_(d);
       })
-      .then(function(blob){ invPdfCache_[key] = new Blob([blob], { type: 'application/pdf' }); done(invPdfCache_[key]); })
+      .then(function(blob){ invPdfCache_[key] = blob; done(blob); })
       .catch(function(err){
         btn.disabled = false;
         btn.textContent = '📄 حاول تاني';
-        toast_(err && err.name === 'AbortError' ? 'جهاز الشركة اتأخر في الرد — حاول تاني' : (err && err.message && !/fetch|network/i.test(err.message) ? err.message : 'جهاز الشركة مش متاح دلوقتي — حاول كمان شوية'));
+        toast_(err && err.name === 'AbortError' ? 'السيرفر اتأخر في الرد — حاول تاني' : (err && err.message && !/fetch|network/i.test(err.message) ? err.message : 'السيرفر مش متاح دلوقتي — حاول كمان شوية'));
       })
       .finally(function(){ if(timer) clearTimeout(timer); });
   }
@@ -9765,14 +9911,14 @@
 
   // ================== 📝 فتح حساب عميل (بيتا) ==================
   // المندوب بيصوّر البطاقة والمستندات وهو بيسجّل العميل، والمدير بيكمّل الاستمارة (الخصم، السداد، الائتمان...) ويطبع الملف كله:
-  // الاستمارة + أول طلبية + المستندات. البيانات والصور على جهاز الشركة (field-reports, kind=cacc) — مش Supabase.
+  // الاستمارة + أول طلبية + المستندات. البيانات والصور في السيستم (field-reports, kind=cacc) — مش Supabase.
   var ca_ = { list: null, q: '', cur: null, data: {}, docs: [] };
   function caApi_(act, extra){
     const b = new URLSearchParams();
     b.set('e', (state.auth && state.auth.email) || ''); b.set('p', (state.auth && state.auth.pin) || ''); b.set('kind', 'cacc'); b.set('act', act);
     Object.keys(extra || {}).forEach(function(k){ b.set(k, extra[k]); });
-    return fetch(FCHQ_URL_(), { method: 'POST', body: b, cache: 'no-store' })
-      .then(function(r){ return r.json(); }, function(){ throw new Error('جهاز الشركة مش متاح دلوقتي — جرّب كمان شوية'); })
+    return frFetch_(b)
+      .then(function(r){ return r.json(); }, function(){ throw new Error('السيرفر مش متاح دلوقتي — جرّب كمان شوية'); })
       .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); });
   }
   function openCustAccList_(){
@@ -9794,7 +9940,7 @@
     const box = document.getElementById('caList'); if(!box) return;
     const q = normAr_(normalizeDigits(ca_.q || '')).trim();
     const isNew = ncPending_;
-    // من غير بحث: العملاء اللي اتفتحلهم حساب بس (ليهم مستندات أو استمارة على جهاز الشركة) — والبحث بيدوّر في كل العملاء
+    // من غير بحث: العملاء اللي اتفتحلهم حساب بس (ليهم مستندات أو استمارة في السيستم) — والبحث بيدوّر في كل العملاء
     const byCode = {}; (ca_.list || []).forEach(function(r){ byCode[String(r.code)] = r; });
     if(!q){
       const O = ca_.opened || [], seen = ca_.seen0 || [];
@@ -10039,14 +10185,14 @@
   document.addEventListener('DOMContentLoaded', admLayout_);
   // ================== 💲 الأسعار الخاصة — تصنيع للغير (بيتا) ==================
   // عملاء مختارين (الكينج، روز/جملة ماركت - خاص، هلال...). لكل صنف: آخر سعر اتباع بيه من فواتير السيستم (جهاز الشركة)
-  // + سعر متفق عليه وملاحظة بتتحفظ على جهاز الشركة (field-reports, kind=sprice). للمدير بس.
+  // + سعر متفق عليه وملاحظة بتتحفظ في السيستم (field-reports, kind=sprice). للمدير بس.
   var sp_ = { custs: null, cur: null, rows: [], q: '' };
   function spApi_(act, extra){
     const b = new URLSearchParams();
     b.set('e', (state.auth && state.auth.email) || ''); b.set('p', (state.auth && state.auth.pin) || ''); b.set('kind', 'sprice'); b.set('act', act);
     Object.keys(extra || {}).forEach(function(k){ b.set(k, extra[k] == null ? '' : extra[k]); });
-    return fetch(FCHQ_URL_(), { method: 'POST', body: b, cache: 'no-store' })
-      .then(function(r){ return r.json(); }, function(){ throw new Error('جهاز الشركة مش متاح دلوقتي — جرّب كمان شوية'); })
+    return frFetch_(b)
+      .then(function(r){ return r.json(); }, function(){ throw new Error('السيرفر مش متاح دلوقتي — جرّب كمان شوية'); })
       .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); });
   }
   function spMoney_(v){ return v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
@@ -10101,7 +10247,7 @@
     let h = '<input type="search" placeholder="🔎 اسم الصنف أو الكود..." value="' + escapeHtml(sp_.q) + '" oninput="this.setAttribute(\'value\', this.value); sp_.q=this.value; spList_()" style="margin:0 0 8px;">' +
       '<div class="aBtns" style="margin-bottom:8px;"><button type="button" class="ok" onclick="spCopy_()">📋 انسخ قايمة الأسعار</button><button type="button" onclick="spAddItem_()">＋ صنف مش في الفواتير</button></div>' +
       '<div id="spList"></div>' +
-      '<div class="note" style="margin-top:10px;">«آخر سعر» = سعر الوحدة في آخر فاتورة في السيستم (آخر 13 شهر)، و«الصافي» بعد الخصم. «المتفق عليه» بتكتبه إنت ويتحفظ على جهاز الشركة — ولو آخر فاتورة طلعت بسعر مختلف هيظهر ⚠️.</div>' +
+      '<div class="note" style="margin-top:10px;">«آخر سعر» = سعر الوحدة في آخر فاتورة في السيستم (آخر 13 شهر)، و«الصافي» بعد الخصم. «المتفق عليه» بتكتبه إنت ويتحفظ في السيستم — ولو آخر فاتورة طلعت بسعر مختلف هيظهر ⚠️.</div>' +
       '<button type="button" class="ghost wide" style="margin-top:10px; color:#a8432f;" onclick="spUnpin_()">شيل العميل ده من الأسعار الخاصة</button>';
     ldBody_().innerHTML = h; spList_();
   }
@@ -10149,7 +10295,7 @@
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function(){ toast_('✔ اتنسخت القايمة'); }, function(){ prompt('انسخ:', t); });
   }
   // ================== 📦 المخزون (بيتا) ==================
-  // من جدول المخزون على جهاز الشركة. المدير بيشوف العدد — المندوب بيشوف متاح/غير متاح بس (200 قطعة فما تحت = غير متاح)،
+  // من جدول المخزون في السيستم. المدير بيشوف العدد — المندوب بيشوف متاح/غير متاح بس (200 قطعة فما تحت = غير متاح)،
   // والجهاز هو اللي بيشيل الأرقام قبل ما تتبعت للمندوب.
   var stk_ = { rows: null, at: null, limit: 200, f: '', q: '' };
   function stkKey_(){ return 'tf_stock_' + ((state.auth && state.auth.email) || ''); }
@@ -10248,8 +10394,8 @@
     const b = new URLSearchParams();
     b.set('e', (state.auth && state.auth.email) || ''); b.set('p', (state.auth && state.auth.pin) || ''); b.set('kind', 'loss');
     b.set('from', from); b.set('to', to); b.set('accts', accts.join(','));
-    return fetch(FCHQ_URL_(), { method: 'POST', body: b, cache: 'no-store' })
-      .then(function(r){ return r.json(); }, function(){ throw new Error('جهاز الشركة مش متاح دلوقتي — جرّب كمان شوية'); })
+    return frFetch_(b)
+      .then(function(r){ return r.json(); }, function(){ throw new Error('السيرفر مش متاح دلوقتي — جرّب كمان شوية'); })
       .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); });
   }
   function openLoss_(){
@@ -10500,14 +10646,14 @@
   }
 
   // ================== 🏷️ آخر سعر — بالعميل أو بالصنف (بيتا) ==================
-  // من سطور الفواتير على جهاز الشركة (kind=lastprice): السعر = سعر الوحدة في الفاتورة، والصافي = المبلغ ÷ الكمية (بعد الخصم)
+  // من سطور الفواتير في السيستم (kind=lastprice): السعر = سعر الوحدة في الفاتورة، والصافي = المبلغ ÷ الكمية (بعد الخصم)
   var lp_ = { mode: 'cust', list: null, q: '', sel: null, data: null, f: '' };
   function lpApi_(mode, key){
     const b = new URLSearchParams();
     b.set('e', (state.auth && state.auth.email) || ''); b.set('p', (state.auth && state.auth.pin) || ''); b.set('kind', 'lastprice');
     b.set('mode', mode); if(key) b.set('key', key);
-    return fetch(FCHQ_URL_(), { method: 'POST', body: b, cache: 'no-store' })
-      .then(function(r){ return r.json(); }, function(){ throw new Error('جهاز الشركة مش متاح دلوقتي — جرّب كمان شوية'); })
+    return frFetch_(b)
+      .then(function(r){ return r.json(); }, function(){ throw new Error('السيرفر مش متاح دلوقتي — جرّب كمان شوية'); })
       .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && d.error) || 'حصل خطأ'); });
   }
   function openLastPrice_(){
@@ -10732,7 +10878,8 @@
     h += '<button type="button" class="ghost wide" style="margin:4px 0 6px;" onclick="openFieldChq_()">📷 شيكات المناديب بالصور (من التطبيق)</button>';
     h += '<input type="search" placeholder="🔎 اسم العميل أو رقم الشيك..." value="' + escapeHtml(chq_.q) + '" oninput="this.setAttribute(\'value\', this.value); chq_.q=this.value; chqList_()" style="margin:4px 0 10px;">';
     h += '<div id="chqList"></div>';
-    h += '<div class="note" style="margin-top:10px;">من ملف «تحليلي شيكات العملاء» على جهاز الشركة. «تحت التحصيل» = اتودع البنك ولسه ماتحصلش، و«في الخزنة» = لسه ماتودعش. المحصل من ملف «الشيكات المحصلة».</div>';
+    h += '<div class="note" style="margin-top:10px;">من ملف «تحليلي شيكات العملاء» في السيستم. «تحت التحصيل» = اتودع البنك ولسه ماتحصلش، و«في الخزنة» = لسه ماتودعش. المحصل من ملف «الشيكات المحصلة».</div>';
+    h += syncFoot_(['cheques','cheque_coll']);
     ldBody_().innerHTML = h;
     chqList_();
   }
@@ -10774,7 +10921,7 @@
   // من جهاز الشركة (field-reports, kind=custsales): كل عميل وأرقامه في كل فترة + نفس الفترة اللي قبلها.
   // المدير بياخد كل العملاء، والمندوب بياخد عملاءه بس (الجهاز هو اللي بيفلتر).
   var csa_ = { rows: null, at: null, per: 'ytd', rep: '', sort: 'top', q: '', lim: 100, view: [], sec: '', unit: 'v' };
-  // بالجنيه (v) أو بالقطعة (q): القطع صافية بعد المرتجعات من سطور الفواتير على جهاز الشركة
+  // بالجنيه (v) أو بالقطعة (q): القطع صافية بعد المرتجعات من سطور الفواتير في السيستم
   function csaK_(k){ return k ? (csa_.unit === 'q' ? 'q' + k : k) : null; }
   const CSA_PER_ = {
     ytd: { t: 'السنة دي', cur: 'ytd', prev: 'lytd', vs: 'نفس الفترة من السنة اللي فاتت' },
@@ -10821,7 +10968,8 @@
     let h = '<div class="pfMonths csaChips"><button type="button" class="' + (csa_.unit === 'v' ? 'on' : '') + '" onclick="csaSet_(\'unit\', \'v\')">💰 بالجنيه</button><button type="button" class="' + (csa_.unit === 'q' ? 'on' : '') + '" onclick="csaSet_(\'unit\', \'q\')">📦 بالقطعة</button></div>' + chips(CSA_PER_, 'per') + secChips_(csa_.sec, rows, 's', 'csaSec_') + (state.isAdmin ? chips(reps, 'rep') : '') + chips(sorts, 'sort');
     h += '<input type="search" id="csaQ" placeholder="🔎 اسم العميل أو الكود..." value="' + escapeHtml(csa_.q) + '" oninput="this.setAttribute(\'value\', this.value); csa_.q=this.value; csa_.lim=100; csaList_()" style="margin:4px 0 10px;">';
     h += '<div id="csaList"></div>';
-    h += '<div class="note" style="margin-top:10px;">من يومية المبيعات على جهاز الشركة — صافي بعد خصم المرتجعات. القطع من سطور الفواتير (صافي بعد المرتجعات). دوس على أي عميل تشوف فواتيره ومبيعاته شهري / سنوي.</div>';
+    h += '<div class="note" style="margin-top:10px;">من يومية المبيعات في السيستم — صافي بعد خصم المرتجعات. القطع من سطور الفواتير (صافي بعد المرتجعات). دوس على أي عميل تشوف فواتيره ومبيعاته شهري / سنوي.</div>';
+    h += syncFoot_(['journal','invoices']);
     ldBody_().innerHTML = h;
     csaList_();
     ldBody_().querySelectorAll('.csaChips .on').forEach(function(b){ b.scrollIntoView({ inline: 'center', block: 'nearest' }); });
@@ -10861,7 +11009,7 @@
   function csaOpen_(i){ const r = csa_.view[i]; if(r) openCustInvoicesFor_(r.c, r.n || r.c, false); }
 
   // ================== 📊 مبيعات التاجر شهري / سنوي (بيتا) ==================
-  // من نفس فلو فواتير التاجر على جهاز الشركة (sum=1): مبيعات كل شهر من فواتير السيستم (+ 2025)، والمرتجعات لوحدها.
+  // من نفس فلو فواتير التاجر في السيستم (sum=1): مبيعات كل شهر من فواتير السيستم (+ 2025)، والمرتجعات لوحدها.
   // نفس التحقق: المندوب بيشوف عملاءه بس. آخر نسخة بتتحفظ على الموبايل لو الجهاز مش متاح.
   var cs_ = { code: '', name: '', months: null, at: 0, stale: false, view: 'm', yr: '' };
   const CS_CACHE_ = 'tf_cs:';
@@ -10871,7 +11019,7 @@
     return invPost_({ acct: code, sum: '1' }, ctrl ? ctrl.signal : undefined)
       .then(function(r){ return r.json(); })
       .then(function(d){
-        if(!d || d.ok !== true || !Array.isArray(d.months)){ const e = new Error((d && d.error) || 'جهاز الشركة لسه مش جاهز للتقرير ده'); e.denied = true; throw e; }
+        if(!d || d.ok !== true || !Array.isArray(d.months)){ const e = new Error((d && d.error) || 'التقرير ده مش متاح دلوقتي'); e.denied = true; throw e; }
         try{ localStorage.setItem(CS_CACHE_ + code, JSON.stringify({ t: Date.now(), m: d.months })); }catch(e){}
         return { months: d.months, at: Date.now(), stale: false };
       })
@@ -10898,8 +11046,8 @@
       cs_.months = r.months; cs_.at = r.at; cs_.stale = r.stale; csRender_();
     }).catch(function(err){
       if(cs_.code !== code) return;
-      if(cs_.months) toast_('⚠️ جهاز الشركة مش متاح — ظاهر آخر نسخة');
-      else ldBody_().innerHTML = '<div class="aiStatus err">' + escapeHtml(err.denied ? err.message : 'جهاز الشركة مش متاح دلوقتي — جرّب كمان شوية') + '</div>';
+      if(cs_.months) toast_('⚠️ السيرفر مش متاح — ظاهر آخر نسخة');
+      else ldBody_().innerHTML = '<div class="aiStatus err">' + escapeHtml(err.denied ? err.message : 'السيرفر مش متاح دلوقتي — جرّب كمان شوية') + '</div>';
     });
   }
   function csShort_(n){ n = Math.round(n || 0); if(n < 0) return '−' + csShort_(-n); return n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : (n ? String(n) : ''); }
@@ -10964,14 +11112,15 @@
           '<small>' + t.n + ' فاتورة • اشترى في ' + months + ' شهر' + (months ? ' • متوسط الشهر ' + fmt(Math.round(t.sales / months)) : '') + (t.ret ? ' • مرتجع ' + fmt(t.ret) : '') + '</small></div>';
       }).join('');
     }
-    h += '<div class="note" style="margin-top:10px;">من يومية المبيعات على جهاز الشركة (و2025 من فواتير السيستم). المبيعات صافي بعد خصم المرتجعات — نفس أرقام «بيع وتحصيل المناديب».</div>';
+    h += '<div class="note" style="margin-top:10px;">من يومية المبيعات في السيستم (و2025 من فواتير السيستم). المبيعات صافي بعد خصم المرتجعات — نفس أرقام «بيع وتحصيل المناديب».</div>';
+    h += syncFoot_(['journal']);
     ldBody_().innerHTML = h;
     const on = ldBody_().querySelector('.pfMonths .on'); if(on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
   }
   function invHtml_(d, at, stale){
     let h = '';
     if(stale) h += '<div class="note" style="margin-bottom:8px; color:var(--gold-d);">⚠️ دي آخر نسخة اتحفظت على الموبايل' +
-      (at ? ' (' + new Date(at).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')' : '') + ' — جهاز الشركة مش متاح دلوقتي</div>';
+      (at ? ' (' + new Date(at).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')' : '') + ' — السيرفر مش متاح دلوقتي</div>';
     const csBtn = '<button type="button" class="ghost csOpen" onclick="openCustSales_()">📊 مبيعاته شهري / سنوي</button>';
     if(!d.invoices || !d.invoices.length) return h + '<div class="empty">مفيش فواتير للتاجر ده في آخر 12 شهر</div>' + csBtn;
     h += dlSum_([d.invoices.length + ' فاتورة', 'آخر شراء ' + ymdToDmy_(d.lastDate), fmt(d.total12m) + ' ج']);
