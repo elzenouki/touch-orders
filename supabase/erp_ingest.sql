@@ -76,16 +76,16 @@ begin
   elsif p_kind in ('cheques', 'balances', 'stock') then
     if jsonb_array_length(p_rows) = 0 then return jsonb_build_object('ok', false, 'error', 'empty file — table kept'); end if;
     if p_kind = 'cheques' then
-      delete from erp.cheques;
+      delete from erp.cheques where true;
       insert into erp.cheques ("كود العميل","الأسم","تعريف الشيك الخارجى","مبلغ العملة","الحالة","تاريخ الاستحقاق","أيام للاستحقاق","تاريخ آخر حركة","تم استلامه","الموقع","العملة","عدد الحركات",unique_key)
       select "كود العميل","الأسم","تعريف الشيك الخارجى","مبلغ العملة","الحالة","تاريخ الاستحقاق","أيام للاستحقاق","تاريخ آخر حركة","تم استلامه","الموقع","العملة","عدد الحركات",unique_key
         from jsonb_populate_recordset(null::erp.cheques, p_rows);
     elsif p_kind = 'balances' then
-      delete from erp.customer_balances;
+      delete from erp.customer_balances where true;
       insert into erp.customer_balances ("حساب العميل","الاسم","الرصيد الافتتاحي","مدين","رصيد الإقفال")
       select "حساب العميل","الاسم","الرصيد الافتتاحي","مدين","رصيد الإقفال" from jsonb_populate_recordset(null::erp.customer_balances, p_rows);
     else
-      delete from erp.stock;
+      delete from erp.stock where true;
       insert into erp.stock ("رقم الصنف","اسم المنتج","الفعلي المتاح")
       select "رقم الصنف","اسم المنتج","الفعلي المتاح" from jsonb_populate_recordset(null::erp.stock, p_rows);
     end if;
