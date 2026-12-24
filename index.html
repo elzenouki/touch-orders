@@ -1715,6 +1715,21 @@
   .csaRow .amt{font-family:var(--fTitle); font-size:16px; color:var(--o3); direction:ltr; text-align:left;}
   .csaRow small{color:var(--omut); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .csaRow .pfD{justify-self:end;}
+  /* 📒 دفتر العملاء */
+  .bkBal{flex:none; text-align:left;} .bkBal b{display:block; font-size:16px; font-weight:900;} .bkBal small{display:block; font-size:11.5px; font-weight:800;}
+  .bkBal.due{color:#a8432f;} .bkBal.owed{color:#2b7a4f;} .bkBal.zero{color:var(--muted2);}
+  .bkHero{border-radius:18px; padding:14px 16px; margin-bottom:10px; background:#fff; border:2px solid var(--oline);} .bkHero span{font-size:13px; font-weight:800;} .bkHero b{display:block; font-size:30px; font-weight:900; text-align:right; line-height:1.4;} .bkHero small{font-size:14px;}
+  .bkHero.due{color:#a8432f; border-color:#efcfc6;} .bkHero.owed{color:#2b7a4f; border-color:#bfe3cf;} .bkHero.zero{color:var(--muted2);}
+  .bkCo{margin-bottom:10px; line-height:1.7;} .bkCo.ok{background:#eaf5ee; border-color:#bfe3cf; color:#1f6b45;} .bkCo small{font-size:11.5px;}
+  .bkWarn{margin-bottom:10px;}
+  .bkTwo{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;}
+  .bkTwo button{min-height:62px; border:none; border-radius:16px; color:#fff; font-family:inherit; font-size:17px; font-weight:900; cursor:pointer;} .bkTwo button small{display:block; font-size:11.5px; font-weight:700; opacity:.9;}
+  .bkTwo .due{background:#a8432f;} .bkTwo .owed{background:#2b7a4f;}
+  .bkTwo.seg button{min-height:48px; background:#fff; border:2px solid var(--oline); color:var(--muted2);} .bkTwo.seg .due.on{background:#a8432f; border-color:#a8432f; color:#fff;} .bkTwo.seg .owed.on{background:#2b7a4f; border-color:#2b7a4f; color:#fff;}
+  .bkDel{opacity:.65;}
+  .plPage .plBkR{display:grid; grid-template-columns:96px 1fr 104px 104px 142px; border:1px solid #cfd8e3; border-top:none; font-size:13.5px; font-weight:700;}
+  .plPage .plBkR > div{padding:9px 10px; border-left:1px solid #cfd8e3;} .plPage .plBkR > div:last-child{border-left:none;} .plPage .plBkR > div:nth-child(n+3){text-align:center;}
+  .plPage .plBkR.h{background:#0f2747; color:#fff; font-weight:800;} .plPage .plBkR.alt{background:#f7f9fc;} .plPage .plBkR.tot{background:#fdf1c8; font-weight:900; font-size:15px;}
   /* الثيمات وحجم الخط (إعداداتي) */
   .thGrid{display:grid; grid-template-columns:1fr 1fr; gap:8px;} .thSizes{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;}
   .thLbl{font-size:13px; font-weight:800; color:var(--muted2); margin:14px 0 8px;}
@@ -1901,6 +1916,7 @@
         <button type="button" class="bt g5" onclick="openPerf_()"><span class="btIc"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg></span><span class="btTx"><b>بيعي وتحصيلي</b><small>أرقامك كل شهر</small></span></button>
         <button type="button" class="bt g4" onclick="openOverdues_()"><span class="btIc"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg></span><span class="btTx"><b>متأخراتي</b><small>العملاء اللي عليهم فلوس</small></span></button>
         <button type="button" class="bt g1" onclick="openLoads_()"><span class="btIc"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6h11v10H2z"/><path d="M13 9h4.5L21 12.5V16h-8z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span><span class="btTx"><b>تحميلاتي</b><small>العربيات والتسليم</small></span></button>
+        <button type="button" class="bt wide g4" onclick="openBook_()"><span class="btIc"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 4v16"/><path d="M12.5 9h3.5M12.5 13h3.5"/></svg></span><span class="btTx"><b>دفتر العملاء</b><small>سجّل اللي على كل عميل واللي دفعه</small></span></button>
         <button type="button" class="bt wide g3" onclick="openPlist_()"><span class="btIc"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/></svg></span><span class="btTx"><b>قائمة الأسعار</b><small>ابعتها PDF لأي عميل على الواتساب</small></span></button>
       </div>
       <div class="miniRow">
@@ -1948,6 +1964,7 @@
         <button type="button" class="toolBtn" onclick="openRepVisits_()"><span class="tIc t1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/></svg></span>تقرير مندوب</button>
         <button type="button" class="toolBtn" onclick="openScreen('map')"><span class="tIc t3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 7 9 4 15 7 21 4 21 17 15 20 9 17 3 20 3 7"/><line x1="9" y1="4" x2="9" y2="17"/><line x1="15" y1="7" x2="15" y2="20"/></svg></span>خريطة مندوب</button>
         <button type="button" class="toolBtn" onclick="openScreen('unvisited')"><span class="tIc t4"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></span>ماتزاروش</button>
+        <button type="button" class="toolBtn" onclick="openBook_()"><span class="tIc t2"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 4v16"/><path d="M12.5 9h3.5M12.5 13h3.5"/></svg></span>دفاتر المناديب</button>
         <button type="button" class="toolBtn" id="oaccessBtn" hidden onclick="openOrdersAccess_()"><span class="tIc t3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 7.5-2"/><circle cx="12" cy="15.5" r="1.4"/></svg></span>صلاحية الطلبيات</button>
         <button type="button" class="toolBtn" onclick="openAdminData_()"><span class="tIc t2"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7" ry="2.5"/><path d="M5 5.5v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-12"/><path d="M5 11.5c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/></svg></span>إدارة البيانات</button>
         <button type="button" class="toolBtn" onclick="openUsage_(1)"><span class="tIc t5"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span>استهلاك السيرفر</button>
@@ -3131,7 +3148,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.42.0';
+  const APP_VERSION_ = 'v1.43.0';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -10290,7 +10307,7 @@
   const HUB_GROUPS_ = [
     ['money', 'الفلوس', ["openPerf_()", "openOverdues_()", "openBalances_()", "openCashflow_()", "openCheques_()", "openScreen('wallet')", "openMyWallet_()", "openMyCust_()"]],
     ['cust', 'العملاء', ["openCustSalesAll_()", "openPlist_()", "openInvSearch_()", "openLastPrice_()", "openSprice_()", "openSpecialReq_()", "openCustAccList_()", "openScreen('unvisited')"]],
-    ['reps', 'المناديب', ["openLoadsAdmin_()", "openScreen('report')", "openScreen('live')", "openRepVisits_()", "openScreen('map')", "openLoss_()", "openOrdersAccess_()"]],
+    ['reps', 'المناديب', ["openLoadsAdmin_()", "openScreen('report')", "openScreen('live')", "openRepVisits_()", "openScreen('map')", "openBook_()", "openLoss_()", "openOrdersAccess_()"]],
     ['admin', 'الإدارة', ["openStock_()", "openScreen('items')", "openScreen('export')", "openScreen('admin')", "openAdminData_()", "openUsage_(1)", "openScreen('profile')", "handleLogout()"]]
   ];
   const HUB_FAV_DEF_ = ["openLoadsAdmin_()", "openCustAccList_()", "openOverdues_()", "openPerf_()", "openPlist_()", "openInvSearch_()", "openScreen('live')", "openCheques_()"];
@@ -12799,6 +12816,271 @@
         const canvas = await html2canvas(pages[p], { scale: 2, backgroundColor: '#ffffff', logging: false });
         if(p) pdf.addPage();
         pdf.addImage(canvas.toDataURL('image/jpeg', 0.78), 'JPEG', 0, 0, 210, 297);
+      }
+      return pdf.output('blob');
+    } finally { stage.remove(); }
+  }
+
+  // ================== 📒 دفتر العملاء (كشكول المندوب) ==================
+  // المندوب بيسجّل حسابات عملاه بإيده، والمدير بيتفرج بس (الصلاحية متطبقة على السيرفر).
+  // للمتابعة بس — مابيأثرش على الطلبيات ولا التحصيل ولا حسابات الشركة.
+  var bk_ = { d: null, reps: null, rep: '', acc: null, q: '', pq: '', dir: 'd', req: '', trash: false };
+  const BK_WORDS_ = { d: ['بضاعة', 'فاتورة', 'شيك مرتد'], c: ['دفعة نقدي', 'تحويل', 'شيك', 'مرتجع بضاعة', 'خصم'] };
+  function bkToday_(){ return bizToday_().toISOString().slice(0, 10); }
+  function bkBal_(v){
+    v = Math.round((Number(v) || 0) * 100) / 100;
+    return v > 0 ? { t: 'عليه', c: 'due', n: fmtPrice_(v) } : v < 0 ? { t: 'ليه', c: 'owed', n: fmtPrice_(-v) } : { t: 'خالص', c: 'zero', n: '0' };
+  }
+  function bkBalHtml_(v){ const b = bkBal_(v); return '<div class="bkBal ' + b.c + '"><b dir="ltr">' + b.n + '</b><small>' + b.t + '</small></div>'; }
+  function bkPush_(tag, title, sub){
+    const q = document.getElementById('bkQ'); if(q) q.setAttribute('value', q.value);
+    dlPush_(); dlBackBtn_();
+    dl_.stack[dl_.stack.length - 1].bk = tag;
+    document.getElementById('dlTitle').textContent = title;
+    document.getElementById('dlSub').textContent = sub || '';
+    ldBody_().scrollTop = 0;
+  }
+  function openBook_(){
+    dl_.stack = []; dlBackBtn_();
+    bk_.q = ''; bk_.d = null; bk_.acc = null; bk_.rep = ''; bk_.trash = false;
+    dlOpen_(state.isAdmin ? '📒 دفاتر المناديب' : '📒 دفتر العملاء', '');
+    if(!state.isAdmin && !state.rep) loadRepData_();
+    callApi('getBook', [state.auth, '']).then(function(r){
+      if(document.getElementById('dlOverlay').hidden) return;
+      if(r.mode === 'reps') bkReps_(r); else { bk_.d = r; bkList_(); }
+    }).catch(ldErr_);
+  }
+  // ---- المدير: كل الدفاتر ----
+  function bkReps_(r){
+    bk_.reps = r.rows;
+    const due = r.rows.reduce(function(t, x){ return t + x.due; }, 0), n = r.rows.reduce(function(t, x){ return t + x.n; }, 0);
+    document.getElementById('dlSub').textContent = 'للاطلاع بس — المندوب هو اللي بيسجّل';
+    ldBody_().innerHTML = '<div class="ovHero"><div><span>اللي مسجّل على العملاء</span><b>' + fmtPrice_(due) + ' <small>ج</small></b></div><div><span>حسابات</span><b>' + n + '</b></div></div>' +
+      (r.rows.length ? r.rows.map(function(x, i){
+        return '<div class="listRow tapRow" onclick="bkOpenRep_(' + i + ')"><div class="lMain"><div class="lName">' + escapeHtml(x.rep) + '</div><div class="lSub">' +
+          (x.n ? x.n + ' حساب' + (x.last ? ' • آخر حركة ' + ymdToDmy_(x.last) : '') : 'لسه ما سجّلش حاجة') + (x.owed ? ' • ليهم ' + fmtPrice_(x.owed) : '') + '</div></div>' + bkBalHtml_(x.due) + '</div>';
+      }).join('') : '<div class="empty">مفيش مناديب</div>');
+  }
+  function bkOpenRep_(i){
+    const x = bk_.reps[i]; if(!x) return;
+    bkPush_('reps', '📒 ' + x.rep, '');
+    bk_.q = ''; bk_.rep = x.rep; bk_.trash = false;
+    ldBody_().innerHTML = '<div id="bkWait" class="aiStatus">جاري التحميل...</div>';
+    callApi('getBook', [state.auth, x.rep]).then(function(r){
+      if(bk_.rep !== x.rep || !document.getElementById('bkWait')) return;
+      bk_.d = r; bkList_();
+    }).catch(ldErr_);
+  }
+  // ---- قائمة العملاء ----
+  function bkList_(){
+    ldBody_().innerHTML = bkListHtml_();
+    document.getElementById('dlSub').textContent = bkListSub_();
+  }
+  function bkLive_(){ return (bk_.d.rows || []).filter(function(r){ return !r.del; }); }
+  function bkListSub_(){ return bk_.d.canEdit ? 'بتسجّله بنفسك للمتابعة • المدير يقدر يشوفه' : 'للاطلاع بس'; }
+  function bkListHtml_(){
+    const d = bk_.d, L = bkLive_(), del = d.rows.filter(function(r){ return r.del; });
+    const due = L.reduce(function(t, r){ return t + Math.max(r.bal, 0); }, 0), owed = L.reduce(function(t, r){ return t + Math.max(-r.bal, 0); }, 0);
+    let h = '<div id="bkList">';
+    if(L.length) h += '<div class="ovHero"><div><span>ليك في السوق</span><b>' + fmtPrice_(due) + ' <small>ج</small></b></div><div><span>عملاء</span><b>' + L.length + '</b></div></div>';
+    if(owed) h += '<div class="note" style="margin-bottom:10px;">عملاء ليهم فلوس: <b>' + fmtPrice_(owed) + ' ج</b></div>';
+    if(d.canEdit) h += '<button type="button" class="primary" style="margin:0 0 10px;" onclick="bkPick_()">＋ ضيف عميل للدفتر</button>';
+    if(L.length) h += '<input type="search" class="dlFilter" id="bkQ" placeholder="🔎 دوّر على عميل..." value="' + escapeHtml(bk_.q) + '" oninput="bk_.q=this.value; document.getElementById(\'bkRows\').innerHTML=bkRowsHtml_()">';
+    h += '<div id="bkRows">' + bkRowsHtml_() + '</div>';
+    if(d.canEdit && del.length) h += '<button type="button" class="ghost wide" style="margin-top:14px;" onclick="bk_.trash=!bk_.trash; bkList_()">🗑 حسابات ممسوحة (' + del.length + ') ' + (bk_.trash ? '▴' : '▾') + '</button>' +
+      (bk_.trash ? del.map(bkRow_).join('') : '');
+    return h + '</div>';
+  }
+  function bkRow_(r){
+    return '<div class="listRow tapRow' + (r.del ? ' bkDel' : '') + '" onclick="bkOpenAcc_(' + r.id + ')"><div class="lMain"><div class="lName">' + escapeHtml(r.name) + (r.code ? ' <span class="oCode">' + escapeHtml(r.code) + '</span>' : '') + '</div>' +
+      '<div class="lSub">' + (r.n ? r.n + ' حركة' + (r.last ? ' • آخرها ' + ymdToDmy_(r.last) : '') : 'مفيش حركات') + '</div></div>' + bkBalHtml_(r.bal) + '</div>';
+  }
+  function bkRowsHtml_(){
+    const nq = normAr_(normalizeDigits(bk_.q || '')).trim(), all = bkLive_();
+    const L = all.filter(function(r){ return !nq || normAr_([r.name, r.code, r.phone].join(' ')).indexOf(nq) !== -1; }).sort(function(a, b){ return b.bal - a.bal || AR_COLL_.compare(a.name, b.name); });
+    if(L.length) return L.map(bkRow_).join('');
+    return '<div class="empty">' + (all.length ? 'مفيش عميل بالاسم ده' : bk_.d.canEdit ? 'الدفتر لسه فاضي — ضيف أول عميل وسجّل اللي عليه واللي دفعه' : 'المندوب لسه ما سجّلش حاجة') + '</div>';
+  }
+  // بعد أي تعديل: القايمة اللي ورا تتحدّث هي كمان، سواء ظاهرة أو لسه في الخلفية
+  function bkSync_(){
+    return callApi('getBook', [state.auth, bk_.rep]).then(function(r){
+      if(r.mode !== 'accs') return;
+      bk_.d = r;
+      if(document.getElementById('bkList')) bkList_();
+      dl_.stack.forEach(function(s){ if(s.bk === 'list'){ s.html = bkListHtml_(); s.sub = bkListSub_(); } });
+    }).catch(function(){});
+  }
+  // ---- حساب عميل ----
+  function bkOpenAcc_(id){
+    const r = bk_.d.rows.find(function(x){ return x.id === id; });
+    bkPush_('list', r ? r.name : 'حساب عميل', '');
+    ldBody_().innerHTML = '<div id="bkAcc" data-id="' + id + '"><div class="aiStatus">جاري التحميل...</div></div>';
+    bk_.acc = null; bkLoadAcc_(id);
+  }
+  function bkAccBox_(id){ const b = document.getElementById('bkAcc'); return b && b.dataset.id === String(id) ? b : null; }
+  function bkLoadAcc_(id){
+    return callApi('getBookAcc', [state.auth, String(id)]).then(function(r){
+      const b = bkAccBox_(id); if(!b) return;
+      bk_.acc = r; bkAccRender_();
+    }).catch(function(e){ const b = bkAccBox_(id); if(b) b.innerHTML = '<div class="aiStatus err">' + escapeHtml(e.message) + '</div>'; });
+  }
+  // كل الحركات بالترتيب ومعاها الرصيد بعد كل حركة
+  function bkCalc_(a){
+    let bal = a.opening;
+    const rows = a.rows.filter(function(e){ return !e.del; }).map(function(e){ bal = Math.round((bal + e.d - e.c) * 100) / 100; return { id: e.id, day: e.day, descr: e.descr, d: e.d, c: e.c, bal: bal }; });
+    return { rows: rows, bal: bal };
+  }
+  function bkAccRender_(){
+    const a = bk_.acc, box = a && bkAccBox_(a.id); if(!box) return;
+    const c = bkCalc_(a), b = bkBal_(c.bal), del = a.rows.filter(function(e){ return e.del; });
+    document.getElementById('dlTitle').textContent = a.name;
+    document.getElementById('dlSub').textContent = [a.code, a.phone, a.canEdit ? '' : a.rep].filter(Boolean).join(' • ');
+    let h = '';
+    if(a.del) h += '<div class="note bkWarn">الحساب ده ممسوح من الدفتر. <button type="button" class="ghost" onclick="bkDel_(\'acc\', ' + a.id + ', 1)">↩ رجّعه</button></div>';
+    h += '<div class="bkHero ' + b.c + '"><span>' + (c.bal > 0 ? 'الباقي عليه' : c.bal < 0 ? 'ليه عندك' : 'الحساب خالص') + '</span><b dir="ltr">' + b.n + ' <small>ج</small></b></div>';
+    if(a.company != null){
+      const df = Math.round((a.company - c.bal) * 100) / 100, cb = bkBal_(a.company);
+      h += '<div class="note bkCo' + (Math.abs(df) < 1 ? ' ok' : '') + '">🏢 في حسابات الشركة: <b>' + cb.t + (a.company ? ' ' + cb.n + ' ج' : '') + '</b><br>' +
+        (Math.abs(df) < 1 ? '✔ مطابق لدفترك' : 'الفرق عن الدفتر <b>' + fmtPrice_(Math.abs(df)) + ' ج</b> (' + (df > 0 ? 'الشركة أكتر' : 'الدفتر أكتر') + ')') +
+        (a.companyAt ? '<br><small>آخر تحديث للشركة ' + admDay_(a.companyAt) + ' — التحصيل اللي لسه في الحافظة ممكن مايكونش نزل</small>' : '') + '</div>';
+    }
+    if(a.note) h += '<div class="note" style="margin-bottom:10px;">📝 ' + escapeHtml(a.note) + '</div>';
+    if(a.canEdit && !a.del) h += '<div class="bkTwo"><button type="button" class="due" onclick="bkEntry_(null, \'d\')">عليه<small>بضاعة أو فاتورة</small></button><button type="button" class="owed" onclick="bkEntry_(null, \'c\')">دفع / ليه<small>دفعة أو مرتجع</small></button></div>';
+    h += '<div class="plxBtns"><button type="button" class="ghost" onclick="bkPdf_()">📤 كشف حساب PDF</button>' + (a.canEdit && !a.del ? '<button type="button" class="ghost" onclick="bkAccForm_(true)">✏️ بيانات الحساب</button>' : '') + '</div>';
+    const tap = a.canEdit && !a.del;
+    h += c.rows.slice().reverse().map(function(e){
+      return '<div class="listRow' + (tap ? ' tapRow' : '') + '"' + (tap ? ' onclick="bkEntry_(' + e.id + ')"' : '') + '><div class="lMain"><div class="lName">' + escapeHtml(e.descr || (e.d ? 'عليه' : 'دفع')) + '</div>' +
+        '<div class="lSub">' + ymdToDmy_(e.day) + ' • الرصيد ' + bkBal_(e.bal).t + (e.bal ? ' ' + bkBal_(e.bal).n : '') + '</div></div>' +
+        '<div class="bkBal ' + (e.d ? 'due' : 'owed') + '"><b dir="ltr">' + fmtPrice_(e.d || e.c) + '</b><small>' + (e.d ? 'عليه' : 'له') + '</small></div></div>';
+    }).join('');
+    if(a.opening) h += '<div class="listRow"><div class="lMain"><div class="lName">رصيد افتتاحي</div></div>' + bkBalHtml_(a.opening) + '</div>';
+    if(!c.rows.length && !a.opening) h += '<div class="empty">مفيش حركات لسه</div>';
+    if(a.canEdit && !a.del && del.length) h += '<div class="sectionLabel" style="margin:16px 0 6px;">حركات ممسوحة</div>' + del.map(function(e){
+      return '<div class="listRow bkDel"><div class="lMain"><div class="lName">' + escapeHtml(e.descr || (e.d ? 'عليه' : 'دفع')) + ' — ' + fmtPrice_(e.d || e.c) + '</div><div class="lSub">' + ymdToDmy_(e.day) + '</div></div><button type="button" class="ghost" style="width:auto; margin:0;" onclick="bkDel_(\'entry\', ' + e.id + ', 1)">↩ رجّع</button></div>';
+    }).join('');
+    box.innerHTML = h;
+  }
+  // ---- إضافة/تعديل حركة ----
+  function bkEntry_(id, dir){
+    const a = bk_.acc; if(!a) return;
+    const e = id ? a.rows.find(function(x){ return x.id === id; }) : null;
+    bk_.dir = e ? (e.d ? 'd' : 'c') : dir; bk_.req = genRequestId_();
+    bkPush_('acc', e ? '✏️ تعديل حركة' : '＋ حركة جديدة', a.name);
+    ldBody_().innerHTML = '<div class="bkTwo seg"><button type="button" class="due" data-k="d" onclick="bkDir_(\'d\')">عليه</button><button type="button" class="owed" data-k="c" onclick="bkDir_(\'c\')">دفع / ليه</button></div>' +
+      '<label>المبلغ (ج.م)</label><input type="text" id="bkAmt" inputmode="decimal" class="ltrNum" autocomplete="off" value="' + (e ? (e.d || e.c) : '') + '" placeholder="0">' +
+      '<label>البيان</label><input type="text" id="bkDescr" maxlength="200" value="' + escapeHtml(e ? e.descr : '') + '" placeholder="اختياري"><div class="plxCats" id="bkWords" style="margin-top:8px;"></div>' +
+      '<label>التاريخ</label><input type="date" id="bkDay" max="' + bkToday_() + '" value="' + (e ? e.day : bkToday_()) + '">' +
+      '<button type="button" class="primary" style="margin-top:16px;" onclick="bkEntrySave_(' + (id || 'null') + ')">حفظ</button>' +
+      (id ? '<button type="button" class="ghost wide" style="margin-top:10px; color:var(--red);" onclick="bkDel_(\'entry\', ' + id + ')">🗑 امسح الحركة</button>' : '');
+    bkDir_(bk_.dir);
+    if(!e) document.getElementById('bkAmt').focus();
+  }
+  function bkDir_(k){
+    bk_.dir = k;
+    document.querySelectorAll('.bkTwo.seg button').forEach(function(b){ b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-pressed', b.dataset.k === k); });
+    document.getElementById('bkWords').innerHTML = BK_WORDS_[k].map(function(w){ return '<button type="button" onclick="document.getElementById(\'bkDescr\').value=this.textContent">' + w + '</button>'; }).join('');
+  }
+  function bkNum_(id){ return normalizeDigits(document.getElementById(id).value || '').replace(/٫/g, '.').replace(/[,٬\s]/g, ''); }
+  function bkCall_(action, args, msg, done){
+    showLoading(true);
+    callApi(action, [state.auth].concat(args)).then(function(r){ showLoading(false); toast_(msg); done(r); bkSync_(); })
+      .catch(function(e){ showLoading(false); showMsg(e.message, 'error'); });
+  }
+  function bkEntrySave_(id){
+    const amt = bkNum_('bkAmt'), acc = bk_.acc.id;
+    if(!(Number(amt) > 0)){ showMsg('اكتب المبلغ', 'error'); return; }
+    bkCall_('saveBookEntry', [{ id: id || '', acc: acc, dir: bk_.dir, amount: amt, day: document.getElementById('bkDay').value, descr: document.getElementById('bkDescr').value.trim(), req: id ? '' : bk_.req }], '✔ اتسجّلت',
+      function(){ dlBack_(); bkLoadAcc_(acc); });
+  }
+  function bkDel_(what, id, undo){
+    const acc = bk_.acc.id, form = !document.getElementById('bkAcc');
+    const go = function(){ bkCall_('delBook', [what, String(id), undo ? '1' : ''], undo ? '✔ رجع' : '✔ اتمسح', function(){ if(form) dlBack_(); bkLoadAcc_(acc); }); };
+    if(undo){ go(); return; }
+    confirmModal_(what === 'acc' ? 'تمسح حساب «' + bk_.acc.name + '» من دفترك؟ تقدر ترجّعه بعدين.' : 'تمسح الحركة دي؟ تقدر ترجّعها بعدين.', '🗑 امسح', 'لأ').then(function(ok){ if(ok) go(); });
+  }
+  // ---- إضافة عميل ----
+  function bkPick_(){
+    bkPush_('list', '＋ عميل في الدفتر', 'اختار من عملاك أو اكتب اسم جديد');
+    bk_.pq = '';
+    ldBody_().innerHTML = '<input type="search" class="dlFilter" id="bkPQ" placeholder="🔎 اكتب اسم العميل..." oninput="bk_.pq=this.value; bkPickList_()"><div id="bkPickBox"></div>';
+    bkPickList_();
+    if(!state.rep) loadRepData_().then(bkPickList_);
+  }
+  function bkPickList_(){
+    const box = document.getElementById('bkPickBox'); if(!box) return;
+    const q = (bk_.pq || '').trim(), nq = normAr_(normalizeDigits(q)).trim(), have = {};
+    bkLive_().forEach(function(r){ if(r.code) have[r.code] = 1; });
+    const L = ((state.rep && state.rep.customers) || []).filter(function(c){ return !c.demo && !have[c.code] && (!nq || normAr_([c.name, c.code, c.phone].join(' ')).indexOf(nq) !== -1); })
+      .sort(function(a, b){ return AR_COLL_.compare(a.name, b.name); });
+    box.innerHTML = '<button type="button" class="ghost wide" style="margin:0 0 10px;" onclick="bkAccForm_(false)">＋ ' + (q ? 'ضيف «' + escapeHtml(q) + '» كاسم جديد' : 'اسم جديد مش في عملاك') + '</button>' +
+      L.slice(0, 80).map(function(c){ return '<div class="listRow tapRow" data-code="' + escapeHtml(c.code) + '" onclick="bkAccForm_(false, this.dataset.code)"><div class="lMain"><div class="lName">' + escapeHtml(c.name) + ' <span class="oCode">' + escapeHtml(c.code) + '</span></div><div class="lSub">' + escapeHtml(c.area || c.address || '') + '</div></div></div>'; }).join('') +
+      (L.length > 80 ? '<div class="note" style="text-align:center;">ظاهر أول 80 — اكتب الاسم عشان تلاقي الباقي</div>' : '') +
+      (!state.rep ? '<div class="aiStatus">جاري تحميل عملاك...</div>' : !L.length && nq ? '<div class="empty">مفيش عميل بالاسم ده في عملاك</div>' : '');
+  }
+  function bkAccForm_(edit, code){
+    const a = edit ? bk_.acc : null, c = code ? state.rep.customers.find(function(x){ return x.code === code; }) : null;
+    const v = a || { name: c ? c.name : (bk_.pq || '').trim(), phone: c ? c.phone : '', opening: 0, note: '', code: c ? c.code : '' };
+    bk_.req = genRequestId_(); bk_.code = v.code;
+    if(edit) bkPush_('acc', '✏️ بيانات الحساب', a.name);
+    const e = function(x){ return escapeHtml(x == null ? '' : String(x)); };
+    ldBody_().innerHTML = (v.code ? '<div class="note" style="margin-bottom:6px;">مربوط بعميل الشركة <b dir="ltr">' + e(v.code) + '</b></div>' : '') +
+      '<label>اسم العميل</label><input type="text" id="bkName" maxlength="120" value="' + e(v.name) + '"><label>التليفون</label><input type="tel" id="bkPhone" dir="ltr" value="' + e(v.phone) + '">' +
+      '<div class="row2"><div><label>رصيد قديم (لو فيه)</label><input type="text" id="bkOpen" inputmode="decimal" class="ltrNum" placeholder="0" value="' + (v.opening ? Math.abs(v.opening) : '') + '"></div>' +
+      '<div><label>الرصيد ده</label><select id="bkOpenDir"><option value="1">عليه</option><option value="-1"' + (v.opening < 0 ? ' selected' : '') + '>ليه</option></select></div></div>' +
+      '<label>ملاحظة</label><input type="text" id="bkNote" maxlength="300" value="' + e(v.note) + '" placeholder="اختياري">' +
+      '<button type="button" class="primary" style="margin-top:16px;" onclick="bkAccSave_(' + (a ? a.id : 'null') + ')">' + (a ? 'حفظ' : 'ضيفه للدفتر') + '</button>' +
+      (a ? '<button type="button" class="ghost wide" style="margin-top:10px; color:var(--red);" onclick="bkDel_(\'acc\', ' + a.id + ')">🗑 امسح الحساب من الدفتر</button>' : '');
+    ldBody_().scrollTop = 0;
+  }
+  function bkAccSave_(id){
+    const name = document.getElementById('bkName').value.trim(), op = bkNum_('bkOpen');
+    if(!name){ showMsg('اكتب اسم العميل', 'error'); return; }
+    if(op && !(Number(op) >= 0)){ showMsg('الرصيد القديم لازم يكون رقم', 'error'); return; }
+    bkCall_('saveBookAcc', [{ id: id || '', code: bk_.code, name: name, phone: document.getElementById('bkPhone').value.trim(), opening: String((Number(op) || 0) * Number(document.getElementById('bkOpenDir').value)), note: document.getElementById('bkNote').value.trim(), req: id ? '' : bk_.req }],
+      id ? '✔ اتحفظ' : '✔ اتضاف للدفتر', function(r){
+        if(id){ dlBack_(); bkLoadAcc_(id); return; }
+        // حساب جديد: يفتح على طول في نفس المكان، والرجوع منه يروح للقايمة
+        document.getElementById('dlTitle').textContent = name; document.getElementById('dlSub').textContent = '';
+        ldBody_().innerHTML = '<div id="bkAcc" data-id="' + r.id + '"><div class="aiStatus">جاري التحميل...</div></div>';
+        bkLoadAcc_(r.id);
+      });
+  }
+  // ---- كشف الحساب PDF ----
+  function bkPdf_(){
+    const a = bk_.acc; if(!a) return;
+    showLoading(true);
+    Promise.all([ensureHtml2CanvasLoaded_(), ensureJsPdfLoaded_()]).then(function(){ return bkPdfBlob_(a); })
+      .then(function(blob){ showLoading(false); return shareOrDownload_(blob, ('كشف حساب ' + a.name).replace(/[\\\/:*?"<>|]/g, ' ') + ' ' + bkToday_() + '.pdf', 'share'); })
+      .catch(function(e){ showLoading(false); onError(e); });
+  }
+  async function bkPdfBlob_(a){
+    const stage = document.createElement('div'); stage.id = 'pdfStage'; document.body.appendChild(stage);
+    try{
+      const e = escapeHtml, c = bkCalc_(a), pages = []; let body = null, k = 0;
+      const sg = function(v){ const b = bkBal_(v); return v ? b.n + ' ' + b.t : 'خالص'; };
+      const head = '<div class="plBkR h"><div>التاريخ</div><div>البيان</div><div>عليه</div><div>له</div><div>الرصيد</div></div>';
+      const newPage = function(){
+        const pg = document.createElement('div'); pg.className = 'plPage';
+        pg.innerHTML = '<div class="plTop"><div class="plTxt"><b>كشف حساب استرشادي</b><span>' + e(a.name) + (a.code ? ' — ' + e(a.code) : '') + '</span><b style="font-size:14px;">بتاريخ ' + ymdToDmy_(bkToday_()) + ' • المندوب: ' + e(a.rep) + '</b></div><img src="' + LOGO_W_ + '" alt="TOUCH"></div>' +
+          '<div class="plBody">' + head + '</div><div class="plFoot" style="direction:rtl; text-align:center;">كشف استرشادي من دفتر المندوب للمتابعة، وليس كشف حساب رسمي من الشركة • صفحة <span class="plNo"></span></div>';
+        stage.appendChild(pg); pages.push(pg); body = pg.querySelector('.plBody');
+      };
+      const add = function(html){
+        const w = document.createElement('div'); w.innerHTML = html; body.appendChild(w);
+        if(body.scrollHeight > body.clientHeight + 1 && body.children.length > 2){ body.removeChild(w); newPage(); body.appendChild(w); }
+      };
+      const row = function(day, ds, d, cr, bal, cls){ return '<div class="plBkR ' + (cls || (k++ % 2 ? 'alt' : '')) + '"><div>' + day + '</div><div>' + e(ds) + '</div><div>' + (d ? fmtPrice_(d) : '') + '</div><div>' + (cr ? fmtPrice_(cr) : '') + '</div><div>' + bal + '</div></div>'; };
+      newPage();
+      if(a.opening) add(row('', 'رصيد افتتاحي', a.opening > 0 ? a.opening : 0, a.opening < 0 ? -a.opening : 0, sg(a.opening)));
+      c.rows.forEach(function(r){ add(row(ymdToDmy_(r.day), r.descr || (r.d ? 'عليه' : 'دفع'), r.d, r.c, sg(r.bal))); });
+      add(row('', 'الإجمالي', c.rows.reduce(function(t, r){ return t + r.d; }, Math.max(a.opening, 0)), c.rows.reduce(function(t, r){ return t + r.c; }, Math.max(-a.opening, 0)), sg(c.bal), 'tot'));
+      if(document.fonts && document.fonts.ready) await document.fonts.ready;
+      const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+      for(let p = 0; p < pages.length; p++){
+        pages[p].querySelector('.plNo').textContent = (p + 1) + ' من ' + pages.length;
+        const canvas = await html2canvas(pages[p], { scale: 2, backgroundColor: '#ffffff', logging: false });
+        if(p) pdf.addPage();
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.82), 'JPEG', 0, 0, 210, 297);
       }
       return pdf.output('blob');
     } finally { stage.remove(); }
