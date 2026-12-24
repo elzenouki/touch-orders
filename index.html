@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&family=El+Messiri:wght@600;700&family=Scheherazade+New:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<style>
+<style id="appCss">
   :root{
     --bg:#f7f6f2; --card:#ffffff; --card2:#faf8f3; --border:#e4dfd1;
     --text:#1c2130; --muted:#8b8676; --muted2:#736e60;
@@ -1715,7 +1715,85 @@
   .csaRow .amt{font-family:var(--fTitle); font-size:16px; color:var(--o3); direction:ltr; text-align:left;}
   .csaRow small{color:var(--omut); font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .csaRow .pfD{justify-self:end;}
+  /* الثيمات وحجم الخط (إعداداتي) */
+  .thGrid{display:grid; grid-template-columns:1fr 1fr; gap:8px;} .thSizes{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;}
+  .thLbl{font-size:13px; font-weight:800; color:var(--muted2); margin:14px 0 8px;}
+  .thBtn{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 6px; background:#fff; border:2px solid var(--oline); border-radius:14px; font-family:inherit; font-size:13px; font-weight:800; color:var(--text); cursor:pointer;}
+  .thBtn.on{border-color:var(--o1); background:var(--blue-bg);}
+  .thSw{display:flex; border-radius:9px; overflow:hidden; border:1px solid var(--oline);} .thSw i{width:26px; height:26px;}
 </style>
+<script>
+  // ================== الثيمات وحجم الخط ==================
+  // الثيم الأساسي = التصميم زي ما هو مكتوب فوق من غير أي تعديل. أي ثيم تاني بيتولّد من نفس التصميم:
+  // الزيتوني ← لون الثيم، والكريمي ← خلفية الثيم. الأحمر والأخضر والأزرق (ألوان المعاني) مابيتغيّروش.
+  // الطباعة والـ PDF مستثنيين بالكامل (TH_DOC_) عشان الورق يطلع بنفس الشكل دايمًا.
+  const THEMES_ = {
+    olive: { name: 'زيتوني ودهبي', sw: ['#3f4c22', '#d9a21b', '#f3efe2'] },
+    navy:  { name: 'كحلي وبرتقالي', h: 218, s: 1.25, nh: 216, ns: .55, ah: 28 },
+    green: { name: 'أخضر غامق', h: 160, s: 1.3, nh: 140, ns: .4 },
+    gray:  { name: 'رمادي وأسود', h: 220, s: .16, nh: 220, ns: .1 }
+  };
+  const TH_SIZES_ = { 1: 'عادي', 1.12: 'كبير', 1.25: 'كبير جدًا' };
+  const TH_DOC_ = /#printArea|#pdfStage|\.(?:pw(?![a-z])|pdf(?![a-z])|pl[A-Z]|rvP|lp(?!Pick|Price|[a-z])|ip-|ip[krvc]\b|invPdf\b|invPg|ss(?:P|Logo|Co|Title|Head|Sub|Spec|Sign)\b)/;
+  const thEl_ = document.getElementById('appCss'), thCss_ = thEl_.textContent;
+  function thGet_(){
+    let t = 'olive', f = 1;
+    try{ t = localStorage.getItem('tf_theme') || t; f = Number(localStorage.getItem('tf_font')) || 1; }catch(e){}
+    return { t: THEMES_[t] ? t : 'olive', f: TH_SIZES_[f] ? f : 1 };
+  }
+  function thMap_(r, g, b, T){
+    const x = Math.max(r, g, b) / 255, n = Math.min(r, g, b) / 255, d = x - n, l = (x + n) / 2;
+    if(!d) return null;
+    const s = d / (1 - Math.abs(2 * l - 1)); r /= 255; g /= 255; b /= 255;
+    let h = 60 * (x === r ? ((g - b) / d + 6) % 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4), S = s;
+    if(h >= 56 && h < 115){ h = T.h; S = Math.min(1, s * T.s); }
+    else if(h >= 22 && h < 56 && (s < .16 || (l >= .78 && s <= .66))){ h = T.nh; S = s * T.ns; }
+    else if(h >= 34 && h < 56 && T.ah){ h = T.ah; }
+    else return null;
+    const c = (1 - Math.abs(2 * l - 1)) * S, m = l - c / 2, k = function(q){ q = (q + h / 60) % 6; return Math.round(255 * (m + c * Math.max(0, Math.min(1, Math.abs(q - 3) - 1)))); };
+    return [k(0), k(4), k(2)];
+  }
+  function thColors_(txt, T){
+    return txt.replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi, function(all, h){
+      if(h.length === 3) h = h.replace(/./g, '$&$&');
+      const c = thMap_(parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4), 16), T);
+      return c ? '#' + c.map(function(v){ return (v < 16 ? '0' : '') + v.toString(16); }).join('') : all;
+    }).replace(/rgba\((\d+), ?(\d+), ?(\d+)/g, function(all, r, g, b){ const c = thMap_(+r, +g, +b, T); return c ? 'rgba(' + c.join(',') : all; });
+  }
+  function thApply_(){
+    const st = thGet_(), T = THEMES_[st.t], f = st.f;
+    let css = thCss_;
+    if(T.h != null || f !== 1){
+      css = thCss_.replace(/\/\*[\s\S]*?\*\//g, '').replace(/([^{}]*)\{([^{}]*)\}/g, function(all, sel, body){
+        if(TH_DOC_.test(sel)) return all;
+        if(T.h != null) body = thColors_(body, T);
+        if(f !== 1) body = body.replace(/font-size: ?([\d.]+)px/g, function(a, n){ n = +n; return 'font-size:' + Math.round((n <= 17 ? n * f : n * (1 + (f - 1) / 2)) * 10) / 10 + 'px'; });
+        return sel + '{' + body + '}';
+      });
+      // الورق: يرجع لألوان وخط الشكل الأساسي
+      const root = (thCss_.match(/:root\s*\{[^{}]*\}/g) || []).map(function(r){ return r.replace(/^[^{]*\{|\}$/g, ''); }).join('');
+      css = ':where(#printArea,#pdfStage,.lpWrap,.wPrevInner){' + root + 'color:var(--text);font-size:17px;}\n' +
+        (T.h != null ? ':root{--obg:' + thColors_('#f3efe2', T) + ';}' : '') + '\n' + css;
+    }
+    if(thEl_.textContent !== css) thEl_.textContent = css;
+    document.documentElement.style.setProperty('--fs', f);
+    const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = T.h != null ? thColors_('#3f4c22', T) : '#3f4c22';
+  }
+  function thSet_(k, v){ try{ localStorage.setItem(k, v); }catch(e){} thApply_(); thRender_(); }
+  function thRender_(){
+    const box = document.getElementById('themeBox'); if(!box) return;
+    const st = thGet_();
+    box.innerHTML = '<div class="thGrid">' + Object.keys(THEMES_).map(function(k){
+      const T = THEMES_[k], sw = T.sw || THEMES_.olive.sw.map(function(c){ return thColors_(c, T); });
+      return '<button type="button" class="thBtn' + (k === st.t ? ' on' : '') + '" aria-pressed="' + (k === st.t) + '" onclick="thSet_(\'tf_theme\',\'' + k + '\')"><span class="thSw">' +
+        sw.map(function(c){ return '<i style="background:' + c + '"></i>'; }).join('') + '</span>' + T.name + '</button>';
+    }).join('') + '</div><div class="thLbl">حجم الخط</div><div class="thSizes">' + Object.keys(TH_SIZES_).sort().map(function(k){
+      return '<button type="button" class="thBtn' + (Number(k) === st.f ? ' on' : '') + '" aria-pressed="' + (Number(k) === st.f) + '" onclick="thSet_(\'tf_font\',\'' + k + '\')">' + TH_SIZES_[k] + '</button>';
+    }).join('') + '</div>';
+  }
+  try{ thApply_(); }catch(e){ thEl_.textContent = thCss_; }
+  document.addEventListener('DOMContentLoaded', thRender_);
+</script>
 </head>
 <body>
 
@@ -1765,7 +1843,7 @@
   <div id="viewOtp" hidden>
     <div class="card">
       <div class="cardTitle">تأكيد الدخول</div>
-      <div id="otpHint" style="margin-bottom:10px; color:#666; font-size:14px;">بعتنالك كود تأكيد على إيميلك</div>
+      <div id="otpHint" style="margin-bottom:10px; color:#666; font-size:calc(14px * var(--fs,1));">بعتنالك كود تأكيد على إيميلك</div>
       <div id="otpPkBox" hidden>
         <button class="primary pkBigBtn" id="pkLoginBtn" onclick="handlePasskeyLogin_()"><span class="pkIcon">🔐</span>ادخل ببصمة الوجه / الإصبع</button>
         <button class="ghost" onclick="handleUseEmailInstead_()" style="margin-top:8px;">✉ ابعتلي كود على الإيميل بدل كده</button>
@@ -2147,6 +2225,11 @@
       <div class="note" style="margin-bottom:10px;">جولة سريعة على تاجر تجريبي — مفيش حاجة بتتسجل.</div>
       <button class="primary" onclick="goHome(); setTimeout(tourStart_, 300);">إعادة الشرح</button>
     </div>
+    <div class="card" id="themeCard">
+      <div class="pkProfileTitle">🎨 شكل التطبيق</div>
+      <div class="note" style="margin-bottom:10px;">الاختيار بيتحفظ على الموبايل ده بس.</div>
+      <div id="themeBox"></div>
+    </div>
     <div class="card" id="sigCard">
       <div class="pkProfileTitle">✍️ توقيعي</div>
       <div class="note" style="margin-bottom:8px;">وقّع بصباعك جوه المربع — التوقيع ده بيتطبع على حافظة التحصيل.</div>
@@ -2242,7 +2325,7 @@
     <div class="alertModal" style="max-width:400px;">
       <div class="alertIcon" style="background:var(--gold-bg); color:var(--gold-d); font-size:26px;">🔐</div>
       <div class="alertText" style="margin-bottom:8px;">تحب تدخل <b>ببصمة الوجه أو الإصبع</b> بدل كود الإيميل؟</div>
-      <div style="color:var(--muted2); font-size:13.5px; font-weight:700; line-height:1.7; margin-bottom:16px;">
+      <div style="color:var(--muted2); font-size:calc(13.5px * var(--fs,1)); font-weight:700; line-height:1.7; margin-bottom:16px;">
         لو التطبيق طلب منك تأكيد تاني (موبايل جديد، مسحت البيانات، متصفح تاني)، هتحط بصمتك وتدخل على طول من غير ما تستنى إيميل.
       </div>
       <div style="display:flex; gap:10px;">
@@ -3048,7 +3131,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.41.0';
+  const APP_VERSION_ = 'v1.42.0';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -5284,7 +5367,7 @@
     if(r.reasons.length){
       const max = r.reasons[0].count;
       html += '<div class="card tap" data-k="noorder"><div class="cardTitle">أسباب عدم الطلب ‹</div>' + r.reasons.map(function(x){
-        return '<div style="margin-bottom:9px;"><div style="display:flex; justify-content:space-between; font-size:13.5px; font-weight:700;"><span>' + escapeHtml(x.reason) + '</span><span class="ltrNum">' + x.count + '</span></div>' +
+        return '<div style="margin-bottom:9px;"><div style="display:flex; justify-content:space-between; font-size:calc(13.5px * var(--fs,1)); font-weight:700;"><span>' + escapeHtml(x.reason) + '</span><span class="ltrNum">' + x.count + '</span></div>' +
           '<div class="bar"><i style="width:' + Math.round(x.count * 100 / max) + '%"></i></div></div>';
       }).join('') + '</div>';
     }
@@ -5621,7 +5704,7 @@
       h += list.length ? list.map(function(c, n){
         return '<div class="listRow"><div class="lMain"><div class="lName">' + (n + 1) + '. ' + escapeHtml(c.name) + ' <span class="oCode">' + escapeHtml(c.code) + '</span></div>' +
           '<div class="lSub">' + escapeHtml([c.docs.length + (ret ? ' مرتجع' : ' طلبية'), 'آخر مرة ' + c.last, Object.keys(c.reps).join('، ')].filter(Boolean).join(' • ')) + '</div></div>' +
-          '<span class="lNum" style="font-weight:900; font-size:16px; direction:ltr; color:' + (ret ? 'var(--red)' : 'var(--navy)') + ';">' + (ret ? '-' : '') + fmt(c.qty) + '</span></div>';
+          '<span class="lNum" style="font-weight:900; font-size:calc(16px * var(--fs,1)); direction:ltr; color:' + (ret ? 'var(--red)' : 'var(--navy)') + ';">' + (ret ? '-' : '') + fmt(c.qty) + '</span></div>';
       }).join('') : dlEmpty_();
       if(r.total > (r.docs || []).length) h += '<div class="note" style="text-align:center; margin:8px 0;">⚠️ الحساب على أحدث ' + r.docs.length + ' طلبية من ' + r.total + ' — اختار فترة أقصر أو مندوب واحد عشان النتيجة تبقى كاملة</div>';
       if(list.length) h += '<button type="button" class="copyBtn wide" onclick="dlCopyCust_(this)" data-t="' + escapeHtml(list.map(function(c){ return c.code + '\t' + c.name + '\t' + c.qty; }).join('\n')) + '">📋 نسخ القايمة (كود التاجر | الاسم | الكمية)</button>';
@@ -8442,7 +8525,7 @@
     if(!stops || stops.length < 2) return '';
     const e = escapeHtml, load = stops.map(function(s, i){ return { seq: i + 1, s: s }; }).reverse();
     return '<div class="lpNote" style="margin-top:0;">حمّل بالترتيب ده: رقم 1 في الجدول يدخل الأول في الصدر (جنب الكابينة) — وآخر رقم يتحمّل آخر واحد عند الباب. الرقم اللي على كل خانة = ترتيب التسليم.</div>' +
-      '<div style="display:flex; justify-content:space-between; font-weight:700; font-size:12px;"><span>الصدر (الكابينة)</span><span>الباب</span></div>' +
+      '<div style="display:flex; justify-content:space-between; font-weight:700; font-size:calc(12px * var(--fs,1));"><span>الصدر (الكابينة)</span><span>الباب</span></div>' +
       '<div class="lpBay">' + load.map(function(x){ return '<i>' + x.seq + '</i>'; }).join('') + '</div>' +
       '<table class="lpTbl"><thead><tr><th>ترتيب التحميل</th><th>التاجر</th><th>رقم التسليم</th><th>القطع</th><th>✔</th></tr></thead><tbody>' +
       load.map(function(x, k){
@@ -9012,7 +9095,7 @@
     h += '<div class="aFil"><select id="admRep"><option value="">كل المناديب</option>' + state.repOptions.map(function(n){
       return '<option value="' + escapeHtml(n) + '"' + (n === adm_.rep ? ' selected' : '') + '>' + escapeHtml(n) + '</option>'; }).join('') + '</select>' +
       '<input type="search" id="admQ" placeholder="اسم التاجر أو الكود أو الموبايل" value="' + escapeHtml(adm_.q) + '" onkeydown="if(event.key===\'Enter\') admLoad_()">' +
-      '<label style="display:flex; align-items:center; gap:6px; font-size:13px; font-weight:700; color:var(--o3);"><input type="checkbox" id="locMiss" style="width:auto; height:auto;"' + (loc_.missing ? ' checked' : '') + ' onchange="admLoad_()"> اللي من غير موقع بس</label>' +
+      '<label style="display:flex; align-items:center; gap:6px; font-size:calc(13px * var(--fs,1)); font-weight:700; color:var(--o3);"><input type="checkbox" id="locMiss" style="width:auto; height:auto;"' + (loc_.missing ? ' checked' : '') + ' onchange="admLoad_()"> اللي من غير موقع بس</label>' +
       '<button type="button" class="aGo" onclick="admLoad_()">عرض</button></div>';
     h += '<button type="button" class="ghost" style="width:100%; margin-bottom:8px;" onclick="wiOpen_()">📥 استيراد مواقع من محادثة واتساب</button>';
     h += '<button type="button" class="ghost" style="width:100%; margin-bottom:8px;" onclick="rpOpen_()">🗺 اقتراح خطوط سير من المواقع</button>';
@@ -9273,7 +9356,7 @@
     let h = '<div class="note" style="margin:10px 0;">لقيت <b>' + (nPts || '') + '</b> موقع ← <b>' + wi_.places.length + '</b> محل. المتعلّم ✅ هيتحفظ — راجع الاقتراحات وغيّر أو شيل العلامة لو غلط.</div>';
     h += wi_.places.map(function(p, i){
       const c = p.pick && wi_.custs.find(function(x){ return x.code === p.pick; });
-      return '<div class="aRow" style="cursor:default;' + (p.on && p.pick ? '' : ' opacity:.8;') + '"><div class="aTop"><label style="display:flex; flex-direction:row; gap:8px; align-items:center; font-weight:800; font-size:15px; color:var(--o3); flex:1; min-width:0;"><input type="checkbox" style="width:20px; height:20px; flex:0 0 auto;"' + (p.on && p.pick ? ' checked' : '') + (p.pick ? '' : ' disabled') + ' onchange="wi_.places[' + i + '].on = this.checked; wiCount_()"> ' + escapeHtml(p.names[0]) + '</label>' +
+      return '<div class="aRow" style="cursor:default;' + (p.on && p.pick ? '' : ' opacity:.8;') + '"><div class="aTop"><label style="display:flex; flex-direction:row; gap:8px; align-items:center; font-weight:800; font-size:calc(15px * var(--fs,1)); color:var(--o3); flex:1; min-width:0;"><input type="checkbox" style="width:20px; height:20px; flex:0 0 auto;"' + (p.on && p.pick ? ' checked' : '') + (p.pick ? '' : ' disabled') + ' onchange="wi_.places[' + i + '].on = this.checked; wiCount_()"> ' + escapeHtml(p.names[0]) + '</label>' +
         '<a class="chip" href="' + mapPinUrl_(p.lat, p.lng) + '" target="_blank" rel="noopener">🗺 ' + p.n + ' مرة</a></div>' +
         (p.names.length > 1 ? '<div class="aSub">اتكتب كمان: ' + p.names.slice(1, 4).map(escapeHtml).join(' • ') + '</div>' : '') +
         '<select style="margin-top:6px; width:100%; height:38px; border-radius:10px; border:1px solid var(--oline); font-family:inherit;" onchange="wiPick_(' + i + ', this.value)">' +
@@ -9336,8 +9419,8 @@
     if(!rp_.rep && adm_.rep) rp_.rep = adm_.rep;
     document.getElementById('dlBody').innerHTML = '<div class="aForm">' +
       '<label>المندوب<select id="rpRep"><option value="">— اختار —</option>' + state.repOptions.map(function(n){ return '<option' + (n === rp_.rep ? ' selected' : '') + '>' + escapeHtml(n) + '</option>'; }).join('') + '</select></label>' +
-      '<div><div style="font-size:12.5px; color:var(--omut); font-weight:700; margin-bottom:6px;">أيام الشغل</div><div style="display:flex; flex-wrap:wrap; gap:6px;">' +
-      RP_ORDER_.map(function(d){ return '<label style="display:flex; flex-direction:row; align-items:center; gap:4px; border:1px solid var(--oline); border-radius:10px; padding:6px 9px; background:#fff; font-size:13px; color:var(--o3);"><input type="checkbox" class="rpDay" value="' + d + '" style="width:auto; height:auto;"' + (rp_.days.indexOf(d) !== -1 ? ' checked' : '') + '>' + RP_DAYS_[d] + '</label>'; }).join('') + '</div></div>' +
+      '<div><div style="font-size:calc(12.5px * var(--fs,1)); color:var(--omut); font-weight:700; margin-bottom:6px;">أيام الشغل</div><div style="display:flex; flex-wrap:wrap; gap:6px;">' +
+      RP_ORDER_.map(function(d){ return '<label style="display:flex; flex-direction:row; align-items:center; gap:4px; border:1px solid var(--oline); border-radius:10px; padding:6px 9px; background:#fff; font-size:calc(13px * var(--fs,1)); color:var(--o3);"><input type="checkbox" class="rpDay" value="' + d + '" style="width:auto; height:auto;"' + (rp_.days.indexOf(d) !== -1 ? ' checked' : '') + '>' + RP_DAYS_[d] + '</label>'; }).join('') + '</div></div>' +
       '<button type="button" class="aGo wide" onclick="rpRun_()">اقترح</button><div id="rpOut"></div></div>';
   }
   function rpRun_(){
@@ -9447,9 +9530,9 @@
       h += '<details class="docCard" style="border-right:5px solid ' + col + ';"' + (i === 0 ? ' open' : '') + '><summary><div class="dTop"><b>' + RP_DAYS_[d] + '</b></div><div class="dMeta">' + list.length + ' تاجر • ~' + rpKm_(list) + ' كم' +
         (list.length ? ' • ' + escapeHtml(Array.from(new Set(list.map(function(c){ return c.area; }).filter(Boolean))).slice(0, 3).join('، ')) : '') + '</div></summary>' +
         list.map(function(c, n){
-          return '<div style="display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid #eee;"><span style="min-width:22px; height:22px; border-radius:11px; background:' + col + '; color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center;">' + (n + 1) + '</span>' +
-            '<div style="flex:1; min-width:0;"><b style="font-size:13.5px;">' + escapeHtml(c.name) + '</b><div style="font-size:11.5px; color:var(--omut);">' + escapeHtml([c.code, c.area, c.day && c.day !== RP_DAYS_[d] ? 'كان: ' + (c.day || '—') : ''].filter(Boolean).join(' • ')) + '</div></div>' +
-            '<select style="width:auto; flex:0 0 auto; max-width:120px; height:32px; padding:0 6px; border-radius:9px; border:1px solid var(--oline); font-family:inherit; font-size:12.5px;" onchange="rpMove_(\'' + escapeHtml(c.code).replace(/'/g, '&#39;') + '\', this.value)">' +
+          return '<div style="display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid #eee;"><span style="min-width:22px; height:22px; border-radius:11px; background:' + col + '; color:#fff; font-size:calc(12px * var(--fs,1)); font-weight:800; display:flex; align-items:center; justify-content:center;">' + (n + 1) + '</span>' +
+            '<div style="flex:1; min-width:0;"><b style="font-size:calc(13.5px * var(--fs,1));">' + escapeHtml(c.name) + '</b><div style="font-size:calc(11.5px * var(--fs,1)); color:var(--omut);">' + escapeHtml([c.code, c.area, c.day && c.day !== RP_DAYS_[d] ? 'كان: ' + (c.day || '—') : ''].filter(Boolean).join(' • ')) + '</div></div>' +
+            '<select style="width:auto; flex:0 0 auto; max-width:120px; height:32px; padding:0 6px; border-radius:9px; border:1px solid var(--oline); font-family:inherit; font-size:calc(12.5px * var(--fs,1));" onchange="rpMove_(\'' + escapeHtml(c.code).replace(/'/g, '&#39;') + '\', this.value)">' +
             rp_.days.map(function(x){ return '<option value="' + x + '"' + (x === d ? ' selected' : '') + '>' + RP_DAYS_[x] + '</option>'; }).join('') + '</select></div>';
         }).join('') + '</details>';
     });
@@ -10534,8 +10617,8 @@
   }
   function lsShell_(){
     ldBody_().innerHTML = '<div class="aBtns" style="margin:0 0 8px; display:flex; gap:6px; align-items:center; flex-wrap:wrap;">' +
-      '<label style="font-size:12px; font-weight:800;">من <input type="date" id="lsFrom" value="' + ls_.from + '" style="width:auto; margin:0;"></label>' +
-      '<label style="font-size:12px; font-weight:800;">لحد <input type="date" id="lsTo" value="' + ls_.to + '" style="width:auto; margin:0;"></label>' +
+      '<label style="font-size:calc(12px * var(--fs,1)); font-weight:800;">من <input type="date" id="lsFrom" value="' + ls_.from + '" style="width:auto; margin:0;"></label>' +
+      '<label style="font-size:calc(12px * var(--fs,1)); font-weight:800;">لحد <input type="date" id="lsTo" value="' + ls_.to + '" style="width:auto; margin:0;"></label>' +
       '<button type="button" class="aGo" style="margin:0;" onclick="lsApply_()">عرض</button></div><div id="lsOut"><div class="aiStatus">جاري التحميل...</div></div>';
   }
   function lsApply_(){
@@ -10639,7 +10722,7 @@
   }
   function lsRow_(t, sub, g){
     return '<div class="listRow"><div class="lMain"><div class="lName">' + t + '</div><div class="lSub">' + sub + '</div></div>' +
-      '<div style="text-align:left; font-weight:900; color:' + (g.loss ? '#a8432f' : 'var(--green)') + '">' + (g.loss ? '-' + fmt(g.loss) : '✔') + '<small style="display:block; font-size:11px; color:var(--muted);">' + lsPct_(g.loss, g.ord) + '%</small></div></div>';
+      '<div style="text-align:left; font-weight:900; color:' + (g.loss ? '#a8432f' : 'var(--green)') + '">' + (g.loss ? '-' + fmt(g.loss) : '✔') + '<small style="display:block; font-size:calc(11px * var(--fs,1)); color:var(--muted);">' + lsPct_(g.loss, g.ord) + '%</small></div></div>';
   }
   function lsView_(list){
     if(!list.length) return '<div class="empty">مفيش طلبيات في المدة دي</div>';
@@ -12039,7 +12122,7 @@
           '<div class="tile"><b>' + r.neverVisited + '</b><span>عمرهم ما اتزاروا</span></div>' +
           '<div class="tile"><b>' + r.total + '</b><span>كل التجار</span></div></div>';
         html += '<div class="card">' + (r.list.length ? r.list.map(function(x){
-          return '<div class="listRow"><div class="lMain"><div class="lName">' + escapeHtml(x.name) + ' <span class="oCode ltrNum" style="font-size:11.5px; color:var(--muted)">' + escapeHtml(x.code) + '</span></div>' +
+          return '<div class="listRow"><div class="lMain"><div class="lName">' + escapeHtml(x.name) + ' <span class="oCode ltrNum" style="font-size:calc(11.5px * var(--fs,1)); color:var(--muted)">' + escapeHtml(x.code) + '</span></div>' +
             '<div class="lSub">' + escapeHtml([x.rep || 'من غير مندوب', x.area, x.daysText].filter(Boolean).join(' • ')) + '<br>' +
             (x.lastVisit ? 'آخر زيارة ' + escapeHtml(x.lastVisit) + (x.lastVisitBy ? ' (' + escapeHtml(x.lastVisitBy) + ')' : '') : 'عمره ما اتزار') +
             (x.lastOrder ? ' • آخر طلبية ' + escapeHtml(x.lastOrder) : '') +
@@ -12203,7 +12286,7 @@
           if(x.lat == null) flags.push('من غير موقع');
           else if(x.distance != null && x.distance > FAR_METERS_) flags.push('بعيد ' + fmtDist_(x.distance));
           if(!x.inPlan) flags.push('خارج الخط');
-          return '<div class="listRow"><div class="lNum" style="font-size:15px;">' + x.n + '</div><div class="lMain"><div class="lName">' + escapeHtml(x.name) + '</div>' +
+          return '<div class="listRow"><div class="lNum" style="font-size:calc(15px * var(--fs,1));">' + x.n + '</div><div class="lMain"><div class="lName">' + escapeHtml(x.name) + '</div>' +
             '<div class="lSub">' + escapeHtml(x.time) + ' • ' + (x.hasOrder || x.returnId || x.amount ? escapeHtml(x.result) : '✋ ' + escapeHtml(x.reason)) +
             (flags.length ? ' • <span style="color:var(--red)">' + flags.map(escapeHtml).join(' • ') + '</span>' : '') + '</div></div></div>';
         }).join('') : '<div class="empty">مفيش زيارات اليوم ده</div>') + '</div>';
