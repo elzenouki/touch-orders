@@ -1334,6 +1334,11 @@
   .oDur button:last-child{grid-column:span 2; background:var(--o1); color:#fbf8ee; border-color:var(--o1);}
   .oClose{width:100%; height:46px; margin-top:10px; border-radius:14px; border:1px solid #efcfc6; background:#fdf3f0; color:#a8432f; font-family:inherit; font-weight:800; font-size:15px; cursor:pointer;}
   .homeBtn.admdata .icon{--tb:#e6eef0; --tf:#2f5f6b;}
+  .prRow{background:#fff; border:1px solid #ebe5cf; border-radius:14px; padding:11px 12px; margin-bottom:8px;}
+  .prRow summary{cursor:pointer; font-size:calc(12.5px * var(--fs,1)); font-weight:700; color:var(--o1); padding:6px 0 2px;}
+  .prRow .chips{display:flex; flex-wrap:wrap; gap:5px; margin-top:5px;}
+  .prRow .aBtns a{display:inline-flex; align-items:center; min-height:32px; padding:0 11px; border-radius:10px; border:1px solid var(--oline); background:var(--ocard); color:var(--o3); font-size:12.5px; font-weight:700; text-decoration:none; box-sizing:border-box;}
+  .prRow .aBtns button{height:auto; min-height:32px;}
   .cplRow{display:grid; grid-template-columns:26px minmax(0,1fr) 104px; gap:8px; align-items:center; background:#fff; border:1px solid #ebe5cf; border-radius:14px; padding:9px 10px; margin-bottom:7px;}
   .cplRow.chg{border-color:var(--mus); background:#fffaea;}
   .cplRow input[type=checkbox]{width:22px; height:22px; margin:0; accent-color:var(--o1);}
@@ -1961,6 +1966,7 @@
   <div class="gSub" id="gSubRpt" hidden>
     <div class="gNav" onclick="openNewCustReport_()">🆕 تقرير العملاء الجدد</div>
     <div class="gNav" onclick="openCustSalesAll_()">🏆 مبيعات العملاء</div>
+    <div class="gNav" onclick="openProspects_()">🌱 جداد لسه ما اشتغلوش</div>
     <div class="gNav" onclick="openCustPlan_()">📅 العملاء ومواعيد الزيارة</div>
     <div class="gNav" onclick="openRepVisits_()">📄 تقرير مندوب</div>
     <div class="gNav" onclick="openLoss_()">📉 الفاقد من الطلبات</div>
@@ -2133,6 +2139,7 @@
         <button type="button" class="toolBtn" onclick="openInvSearch_()"><span class="tIc t2"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>فواتير العملاء</button>
         <button type="button" class="toolBtn" onclick="openMyWallet_()"><span class="tIc t3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18"/></svg></span>حافظتي</button>
         <button type="button" class="toolBtn" onclick="openMyCust_()"><span class="tIc t6"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5"/><path d="M12 14.5l-1.2 2.5L12 20l1.2-3z"/></svg></span>عملائي (طلبية/تحصيل)</button>
+        <button type="button" class="toolBtn" onclick="openProspects_()"><span class="tIc t3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c0-3.6 2.9-6 6.5-6 1.2 0 2.3 .3 3.2 .8M18 14v6M15 17h6"/></svg></span>جداد لسه ما اشتغلوش</button>
         <button type="button" class="toolBtn" onclick="openCustPlan_()"><span class="tIc t1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/></svg></span>العملاء ومواعيد الزيارة</button>
         <button type="button" class="toolBtn" onclick="openRepVisits_()"><span class="tIc t1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/></svg></span>تقرير مندوب</button>
         <button type="button" class="toolBtn" onclick="openScreen('map')"><span class="tIc t3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 7 9 4 15 7 21 4 21 17 15 20 9 17 3 20 3 7"/><line x1="9" y1="4" x2="9" y2="17"/><line x1="15" y1="7" x2="15" y2="20"/></svg></span>خريطة مندوب</button>
@@ -3345,7 +3352,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.62.0-beta';
+  const APP_VERSION_ = 'v1.63.0-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -10997,7 +11004,7 @@
   const ADM_TABS2_ = [
     ['today', '🏠', 'النهارده', ["openLoadsAdmin_()", "openCustAccList_()", "openScreen('report')"]],
     ['money', '💰', 'الفلوس', ["openPerf_()", "openOverdues_()", "openBalances_()", "openCashflow_()", "openCheques_()", "openScreen('wallet')", "openMyWallet_()", "openMyCust_()"]],
-    ['cust', '👥', 'العملاء', ["openCustPlan_()", "openCustSalesAll_()", "openPlist_()", "openSprice_()", "openSpecialReq_()", "openLastPrice_()", "openInvSearch_()", "openScreen('unvisited')"]],
+    ['cust', '👥', 'العملاء', ["openCustPlan_()", "openProspects_()", "openCustSalesAll_()", "openPlist_()", "openSprice_()", "openSpecialReq_()", "openLastPrice_()", "openInvSearch_()", "openScreen('unvisited')"]],
     ['reps', '🧭', 'المناديب', ["openScreen('live')", "openRepVisits_()", "openLoss_()", "openScreen('map')", "openOrdersAccess_()"]],
     ['more', '☰', 'المزيد', ["openStock_()", "openScreen('items')", "openScreen('export')", "openAdminData_()", "openScreen('admin')", "openUsage_(1)", "openScreen('profile')", "handleLogout()"]]
   ];
@@ -11006,7 +11013,7 @@
   // والشكل الجديد بيقرا منها وبيدوس عليها.
   const HUB_GROUPS_ = [
     ['money', 'الفلوس', ["openPerf_()", "openOverdues_()", "openBalances_()", "openCashflow_()", "openCheques_()", "openScreen('wallet')", "openMyWallet_()", "openMyCust_()"]],
-    ['cust', 'العملاء', ["openCustPlan_()", "openCustSalesAll_()", "openPlist_()", "openInvSearch_()", "openLastPrice_()", "openSprice_()", "openSpecialReq_()", "openCustAccList_()", "openScreen('unvisited')"]],
+    ['cust', 'العملاء', ["openCustPlan_()", "openProspects_()", "openCustSalesAll_()", "openPlist_()", "openInvSearch_()", "openLastPrice_()", "openSprice_()", "openSpecialReq_()", "openCustAccList_()", "openScreen('unvisited')"]],
     ['reps', 'المناديب', ["openLoadsAdmin_()", "openScreen('report')", "openScreen('live')", "openRepVisits_()", "openScreen('map')", "openBook_()", "openLoss_()", "openOrdersAccess_()"]],
     ['admin', 'الإدارة', ["openStock_()", "openScreen('items')", "openScreen('export')", "openScreen('admin')", "openAdminData_()", "openUsage_(1)", "openScreen('profile')", "handleLogout()"]]
   ];
@@ -14047,6 +14054,105 @@
     document.getElementById('dlTitle').textContent = title;
     document.getElementById('dlSub').textContent = sub || '';
     ldBody_().scrollTop = 0;
+  }
+  // ================== 🌱 عملاء جداد لسه ما اشتغلوش (المدير): اتسجلوا من التطبيق ومالهمش كود شركة ==================
+  var pr_ = { d: null, rep: '', f: 'all', q: '', seq: 0 };
+  function prCall_(act, args){
+    return fetch(SB_RPC_URL.replace(/\/api$/, '/new_custs'), {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_PUBLIC_KEY },
+      body: JSON.stringify({ auth: state.auth, act: act, args: args || {} }),
+    }).then(function(r){ return r.json(); }, function(){ throw new Error('تعذر الاتصال بالسيرفر'); }).then(function(d){
+      if(d && d.ok === true) return d.result;
+      throw new Error((d && (d.error || d.message)) || 'حصل خطأ');
+    });
+  }
+  function openProspects_(){
+    dlReset_();
+    dlOpen_('🌱 جداد لسه ما اشتغلوش', 'عملاء اتسجلوا من التطبيق ومالهمش كود شركة');
+    prLoad_();
+  }
+  function prLoad_(){
+    const my = ++pr_.seq;
+    return prCall_('list').then(function(r){ if(my !== pr_.seq || document.getElementById('dlOverlay').hidden) return; pr_.d = r; prRender_(); })
+      .catch(function(e){ if(my === pr_.seq) document.getElementById('dlBody').innerHTML = '<div class="aiStatus err">' + escapeHtml(e.message) + '</div><button type="button" class="ghost" style="width:100%;" onclick="prLoad_()">جرّب تاني</button>'; });
+  }
+  function prAgo_(s){ return s ? Math.round((new Date(pr_.d.today) - new Date(s)) / 86400000) : null; }
+  function prIn_(c, f){
+    if(f === 'visited') return c.n > 0;
+    if(f === 'never') return !c.n;
+    if(f === 'cold') return prAgo_(c.visits.length ? c.visits[0].day : c.added) > 30 && !c.orders;
+    if(f === 'order') return c.orders > 0 || c.paid > 0;
+    if(f === 'same') return c.same.length > 0;
+    return true;
+  }
+  function prBase_(){ return pr_.d.rows.filter(function(c){ return !pr_.rep || c.rep === pr_.rep; }); }
+  function prRows_(){
+    const q = normCust_(normalizeDigits(pr_.q)).trim();
+    return prBase_().filter(function(c){ return prIn_(c, pr_.f) && (!q || normCust_([c.name, c.area, c.address, normalizeDigits(c.phone), c.code].join(' ')).indexOf(q) !== -1); });
+  }
+  function prRender_(){
+    const reps = {}; pr_.d.rows.forEach(function(c){ reps[c.rep] = (reps[c.rep] || 0) + 1; });
+    if(pr_.rep && !reps[pr_.rep]) pr_.rep = '';
+    const B = prBase_();
+    const tabs = [['all', 'الكل'], ['visited', '👣 اتزاروا'], ['never', 'ما اتزاروش'], ['cold', '⏳ منسيين أكتر من شهر'], ['order', '🧾 طلبوا ومحتاجين كود'], ['same', '👥 الاسم مكرر']];
+    document.getElementById('dlBody').innerHTML = '<div class="aFil"><select id="prRep" onchange="pr_.rep=this.value; prRender_()"><option value="">كل المناديب (' + pr_.d.rows.length + ')</option>' + Object.keys(reps).sort().map(function(n){
+      return '<option value="' + escapeHtml(n) + '"' + (n === pr_.rep ? ' selected' : '') + '>' + escapeHtml(n || 'من غير مندوب') + ' (' + reps[n] + ')</option>'; }).join('') + '</select>' +
+      '<input type="search" id="prQ" placeholder="🔎 الاسم أو الموبايل أو المنطقة" value="' + escapeHtml(pr_.q) + '" oninput="pr_.q=this.value; prList_()"></div>' +
+      '<div class="aTabs" id="prTabs">' + tabs.map(function(t){ return '<button type="button" data-f="' + t[0] + '" class="' + (pr_.f === t[0] ? 'on' : '') + '" onclick="prTab_(this)">' + t[1] + ' (' + B.filter(function(c){ return prIn_(c, t[0]); }).length + ')</button>'; }).join('') + '</div>' +
+      '<div id="prList"></div>';
+    prList_();
+  }
+  function prTab_(b){ pr_.f = b.dataset.f; document.querySelectorAll('#prTabs button').forEach(function(x){ x.classList.toggle('on', x === b); }); prList_(); }
+  function prVisit_(v){ return [ymdToDmy_(v.day), v.result, v.reason, v.notes].filter(Boolean).map(escapeHtml).join(' • '); }
+  function prList_(){
+    const o = document.getElementById('prList'); if(!o) return;
+    const rows = prRows_();
+    o.innerHTML = rows.length ? rows.map(function(c){
+      const i = pr_.d.rows.indexOf(c), last = c.visits[0], ago = last ? prAgo_(last.day) : null;
+      const chips = [last ? '<span class="chip' + (ago > 30 ? ' red' : '') + '">👣 ' + c.n + (c.n === 1 ? ' زيارة' : ' زيارات') + ' • ' + (ago < 1 ? 'آخرها النهارده' : 'من ' + ago + ' يوم') + '</span>' : '<span class="chip red">ما اتزارش</span>',
+        c.orders ? '<span class="chip green">🧾 ' + c.orders + (c.orders === 1 ? ' طلبية' : ' طلبيات') + '</span>' : '', c.paid ? '<span class="chip green">💰 دفع ' + fmt(c.paid) + '</span>' : '', c.stopped ? '<span class="chip">⛔ متوقف</span>' : ''].join('');
+      return '<div class="prRow"><div class="aTop"><b>' + escapeHtml(c.name) + '</b><span class="chip">' + escapeHtml(c.rep || 'من غير مندوب') + '</span></div>' +
+        '<div class="aSub">' + [c.area, c.address !== c.area ? c.address : '', c.added ? 'اتسجل ' + ymdToDmy_(c.added) : ''].filter(Boolean).map(escapeHtml).join(' • ') + '</div><div class="chips">' + chips + '</div>' +
+        (last ? '<details><summary>آخر زيارة: ' + ([last.reason || last.result, last.notes].filter(Boolean).map(escapeHtml).join(' • ') || '—') + '</summary><div class="aSub">' + c.visits.map(prVisit_).join('<br>') + (c.n > c.visits.length ? '<br>… و' + (c.n - c.visits.length) + ' قبلها' : '') + '</div></details>' : '') +
+        (c.same.length ? '<div class="aSub" style="color:#8a640a;">👥 نفس الاسم: ' + c.same.map(function(s){ return escapeHtml(s.name + (s.acct ? ' (كود ' + s.acct + ')' : ' (من غير كود)') + (s.rep && s.rep !== c.rep ? ' عند ' + s.rep : '')); }).join('، ') + '</div>' : '') +
+        '<div class="aBtns">' + (c.phone ? '<a href="tel:' + escapeHtml(c.phone.replace(/[^\d+]/g, '')) + '">📞 اتصال</a>' : '') +
+        (c.lat != null && c.lng != null ? '<a target="_blank" rel="noopener" href="' + mapPinUrl_(+c.lat, +c.lng) + '">📍 الموقع</a>' : '') +
+        '<button type="button" class="ok" onclick="prCode_(' + i + ')">🔢 حط كود الشركة</button></div></div>';
+    }).join('') + '<button type="button" class="ghost" style="width:100%; margin-top:6px;" onclick="prCopy_()">📋 نسخ القايمة (' + rows.length + ')</button>' : '<div class="empty">مفيش عملاء هنا</div>';
+  }
+  function prCopy_(){
+    copyText_([['الاسم', 'المندوب', 'الموبايل', 'المنطقة', 'اتسجل', 'الزيارات', 'آخر زيارة', 'السبب', 'ملاحظات'].join('\t')].concat(prRows_().map(function(c){
+      const v = c.visits[0] || {};
+      return [c.name, c.rep, c.phone, c.area, ymdToDmy_(c.added), c.n, ymdToDmy_(v.day), v.reason || v.result, v.notes].map(function(x){ return String(x == null ? '' : x).replace(/\s+/g, ' '); }).join('\t');
+    })).join('\n'));
+  }
+  function prCode_(i){
+    const c = pr_.d.rows[i], top = document.getElementById('dlBody').scrollTop;
+    prRender_(); document.getElementById('dlBody').scrollTop = top; // عشان الرجوع يرجّع نفس الفلتر والبحث
+    dlEnter_('🔢 كود الشركة', c.name);
+    document.getElementById('dlBody').innerHTML = '<div class="aForm"><div class="note">اكتب رقم الحساب اللي الشركة فتحته لـ <b>' + escapeHtml(c.name) + '</b>. بعد الربط هيخرج من القايمة دي، وفواتيره ورصيده هيظهروا في التطبيق.</div>' +
+      '<label>رقم الحساب<input id="prAcct" inputmode="numeric" dir="ltr" placeholder="مثلاً 14005"></label><button type="button" class="aGo wide" onclick="prCheck_(' + i + ')">التالي</button></div>';
+    document.getElementById('dlBody').scrollTop = 0;
+  }
+  function prCheck_(i){
+    const c = pr_.d.rows[i], k = normalizeDigits(document.getElementById('prAcct').value).trim();
+    if(!/^\d{3,10}$/.test(k)) return showMsg('اكتب كود الشركة بالأرقام', 'error');
+    const done = function(t){ showLoading(false); toast_(t); dlBack_(); return prLoad_(); };
+    const bad = function(e){ showLoading(false); showMsg(e.message, 'error'); };
+    showLoading(true);
+    prCall_('code_check', { code: c.code, acct: k }).then(function(r){
+      showLoading(false);
+      if(r.owner) return confirmModal_('الكود <b>' + k + '</b> متسجل في التطبيق على <b>' + escapeHtml(r.owner.name) + '</b>' + (r.owner.rep ? ' عند ' + escapeHtml(r.owner.rep) : '') + '.<br>لو هو نفس العميل، تدمج <b>' + escapeHtml(c.name) + '</b> فيه؟ زياراته وطلبياته وتحصيلاته هتتنقل ليه.', 'ادمجهم', 'رجوع').then(function(ok){
+        if(!ok) return;
+        showLoading(true);
+        return admCall_('cust_merge', { src: c.code, dst: r.owner.code }).then(function(){ return done('✅ اتدمجوا'); });
+      });
+      return confirmModal_((r.name ? 'الحساب <b>' + k + '</b> في الشركة باسم <b>' + escapeHtml(r.name) + '</b>.' : '⚠️ الكود <b>' + k + '</b> لسه مش ظاهر في ملفات الشركة. اتأكد من الرقم.') + '<br>تربطه بـ <b>' + escapeHtml(c.name) + '</b>؟', 'اربطه', 'رجوع').then(function(ok){
+        if(!ok) return;
+        showLoading(true);
+        return prCall_('code_set', { code: c.code, acct: k }).then(function(){ return done('✅ اتربط بكود ' + k); });
+      });
+    }).catch(bad);
   }
   // ================== 📅 العملاء ومواعيد الزيارة (المدير): يوم زيارة كل عميل، وإيقاف اللي مابيتعاملش ==================
   // التغييرات بتتجمع في cpl_.pend ومابتتحفظش غير لما يدوس حفظ
