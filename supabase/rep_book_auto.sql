@@ -66,8 +66,10 @@ end $f$;
 create function public.book_moves_(p_code text default null) returns table (code text, day date, kind text, ref text, d numeric, c numeric, descr text) language sql stable as $f$
   with keys as materialized (select * from book_keys_() z where p_code is null or z.code = p_code), cfg as (select start_day s from rep_book_cfg)
   select k.code, j."التاريخ", case when j."مبلغ الفاتورة" > 0 then 'sale' when exists (select 1 from erp.invoices i where i."رقم الحساب" = j."حساب الفاتورة" and i."التاريخ" = j."التاريخ" and i."الفاتورة" = j."الفاتورة") then 'ret' else 'disc' end,
-         j."الفاتورة", round(greatest(j."مبلغ الفاتورة", 0), 2), round(greatest(-j."مبلغ الفاتورة", 0), 2), ''
-    from erp.sales_journal j join keys k on k.k = btrim(j."حساب الفاتورة"), cfg
+         j."الفاتورة", round(greatest(j."مبلغ الفاتورة", 0), 2), round(greatest(-j."مبلغ الفاتورة", 0), 2),
+         -- فاتورة فرع على حساب رئيسي: اسم الفرع
+         case when norm(j."الاسم") <> norm(n."الاسم") then regexp_replace(norm(j."الاسم"), '^.*(جملة ماركت|فتح الله للجملة)[ /-]*', '') else '' end
+    from erp.sales_journal j join keys k on k.k = btrim(j."حساب الفاتورة") left join erp.customer_balances n on btrim(n."حساب العميل") = k.k cross join cfg
    where j."التاريخ" >= cfg.s and round(j."مبلغ الفاتورة", 2) <> 0
   union all
   select k.code, p.day, 'pay', p.id, 0, p.amount,
@@ -157,7 +159,7 @@ begin
     'rep', norm(r.name), 'canEdit', not adm, 'del', false, 'company', co::float8, 'companyAt', up,
     'rows', (select coalesce(jsonb_agg(x.j order by x.day, x.o, x.ref), '[]') from (
       select m.day, case m.kind when 'pay' then 2 else 1 end o, m.ref, jsonb_build_object('id', m.kind || ':' || m.ref, 'k', m.kind, 'ref', m.ref, 'day', m.day::text, 'd', m.d::float8, 'c', m.c::float8, 'del', false,
-          'descr', case m.kind when 'sale' then 'فاتورة بيع' when 'ret' then 'مرتجع' when 'disc' then 'خصم / تسوية' else m.descr end,
+          'descr', case m.kind when 'sale' then 'فاتورة بيع' when 'ret' then 'مرتجع' when 'disc' then 'خصم / تسوية' else m.descr end || case when m.kind <> 'pay' and m.descr <> '' then ' – ' || m.descr else '' end,
           'wait', m.kind = 'pay' and m.ref = any(wt),
           'items', case when m.kind in ('sale', 'ret') then (select jsonb_agg(jsonb_build_array(i."اسم الصنف", abs(i."الكمية")::float8, abs(i."المبلغ بالعملة الافتراضية")::float8) order by i.id) from erp.invoices i
              where btrim(i."رقم الحساب") in (select k.k from book_keys_() k where k.code = c.code) and i."التاريخ" = m.day and i."الفاتورة" = m.ref) end) j
