@@ -75,7 +75,7 @@ end $f$;
 -- كل الحركات التلقائية من يوم البداية (لعميل واحد أو للكل)
 create function public.book_moves_(p_code text default null) returns table (code text, day date, kind text, ref text, d numeric, c numeric, descr text) language sql stable as $f$
   with keys as materialized (select * from book_keys_() z where p_code is null or z.code = p_code), cfg as (select start_day s from rep_book_cfg)
-  select k.code, j."التاريخ", case when j."مبلغ الفاتورة" > 0 then 'sale' when exists (select 1 from erp.invoices i where i."رقم الحساب" = j."حساب الفاتورة" and i."التاريخ" = j."التاريخ" and i."الفاتورة" = j."الفاتورة") then 'ret' else 'disc' end,
+  select k.code, j."التاريخ", case when j."مبلغ الفاتورة" > 0 then 'sale' else 'ret' end,
          j."الفاتورة", round(greatest(j."مبلغ الفاتورة", 0), 2), round(greatest(-j."مبلغ الفاتورة", 0), 2),
          -- فاتورة فرع على حساب رئيسي: اسم الفرع
          case when norm(j."الاسم") <> norm(n."الاسم") then regexp_replace(norm(j."الاسم"), '^.*(جملة ماركت|فتح الله للجملة)[ /-]*', '') else '' end
