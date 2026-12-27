@@ -12,11 +12,21 @@ alter table public.rep_book_start enable row level security;
 alter table public.rep_book_pend enable row level security;
 revoke all on public.rep_book_cfg, public.rep_book_start, public.rep_book_pend from public, anon, authenticated;
 
--- رقم الحساب في الشركة ← كود العميل في التطبيق (كل رقم لعميل واحد بس عشان الرصيد ما يتحسبش مرتين)
+create index if not exists invoices_bill_acct_idx on erp.invoices (btrim("حساب الفواتير"));
+
+-- رقم الحساب في الشركة ← كود العميل اللي الحركة تنزل عنده. فرع مالوش رصيد لوحده وفواتيره على حساب رئيسي: كله ينزل على الرئيسي.
 create function public.book_keys_() returns table (k text, code text) language sql stable as $f$
+  with ba as materialized (select distinct btrim("حساب العميل") a from erp.customer_balances),
+  c as materialized (select x.id, x.code, btrim(x.code) k1, nullif(btrim(x.system_code), '') k2 from customers x),
+  m as materialized (
+    select c.id, c.k1, c.k2, coalesce(
+      case when not exists (select 1 from ba where ba.a = c.k1) then coalesce(
+        (select t.code from c t where t.k1 = c.k2 and t.id <> c.id limit 1),
+        (select t.code from (select (array_agg(btrim(i."رقم الحساب") order by i."التاريخ" desc, i.id desc))[1] a from erp.invoices i where btrim(i."حساب الفواتير") = c.k1 and btrim(i."رقم الحساب") <> c.k1) z join c t on t.k1 = z.a limit 1)) end,
+      c.code) code from c)
   select distinct on (x.k) x.k, x.code from (
-    select btrim(c.code) k, c.code, 0 p, c.id from customers c
-    union all select btrim(c.system_code), c.code, 1, c.id from customers c) x
+    select m.k1 k, m.code, 0 p, m.id from m
+    union all select m.k2, m.code, 1, m.id from m) x
    where coalesce(x.k, '') <> '' order by x.k, x.p, x.id
 $f$;
 
@@ -24,8 +34,8 @@ $f$;
 create function public.book_unposted_(p_from date, p_to date, p_before date, p_code text default null) returns setof text language plpgsql stable as $f$
 declare p record; hit text; used text[] := '{}';
 begin
-  for p in select y.id, y.day, y.amount, y.method, y.code, array(select z.k from book_keys_() z where z.code = y.code) ks
-             from (select x.id, x.day, x.amount, x.method, k.code from payments x join book_keys_() k on k.k = btrim(x.customer_code)
+  for p in with bk as materialized (select * from book_keys_()) select y.id, y.day, y.amount, y.method, y.code, array(select z.k from bk z where z.code = y.code) ks
+             from (select x.id, x.day, x.amount, x.method, k.code from payments x join bk k on k.k = btrim(x.customer_code)
                     where x.day between p_from and p_to and x.amount > 0 and (p_code is null or k.code = p_code)) y order by y.day, y.id loop
     hit := null;
     if p.method <> 'شيك' then
@@ -73,7 +83,7 @@ create function public.book_moves_(p_code text default null) returns table (code
    where j."التاريخ" >= cfg.s and round(j."مبلغ الفاتورة", 2) <> 0
   union all
   select k.code, p.day, 'pay', p.id, 0, p.amount,
-         'دفعة ' || coalesce(nullif(norm(p.method), ''), 'نقدي') || case when p.method = 'شيك' and p.cheque_date is not null then ' يستحق ' || to_char(p.cheque_date, 'DD/MM/YYYY') else '' end
+         'دفعة ' || coalesce(nullif(norm(p.method), ''), 'نقدي') || case when p.method = 'شيك' and p.cheque_date is not null then ' يستحق ' || to_char(p.cheque_date, 'DD/MM/YYYY') else '' end || coalesce((select ' – ' || regexp_replace(norm(pc.name), '^.*(جملة ماركت|فتح الله للجملة)[ /-]*', '') from customers pc where pc.code = btrim(p.customer_code) and pc.code <> k.code limit 1), '')
     from payments p join keys k on k.k = btrim(p.customer_code), cfg
    where p.amount > 0 and (p.day >= cfg.s or p.id in (select payment_id from rep_book_pend))
 $f$;
