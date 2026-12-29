@@ -1856,6 +1856,9 @@
   .ccP{display:flex; justify-content:space-between; align-items:center; gap:10px; background:#fff; border:1px solid var(--oline); border-radius:12px; padding:9px 12px; margin-bottom:6px;} .ccP > div{min-width:0;}
   .ccP b{display:block; font-size:14px; color:var(--o3);} .ccP small{color:var(--omut); font-size:12px;} .ccP > span{font-family:var(--fTitle); font-size:16px; color:var(--o3); white-space:nowrap;} .ccP.bk > span, .ccP.bk small{color:#a8432f;}
   .plPage .plCcR{display:grid; border:1px solid #cfd8e3; border-top:none; font-size:12.5px; font-weight:700;} .plPage .plCcR.one{grid-template-columns:100px 1fr 120px 120px; font-size:13.5px;} .plPage .plCcR.all{grid-template-columns:36px 1fr 96px 92px 92px 98px 86px;}
+  .cpR{align-items:flex-start;} .cpR small{display:block;} .cpR .cpS{font-weight:800; margin-top:2px;} .cpR.paid .cpS{color:#2b7a4f;} .cpR.cheque .cpS{color:#8a640a;} .cpR.part .cpS, .cpR.open .cpS{color:#a8432f;}
+  .cpV{flex:none; text-align:left;} .cpV span{font-family:var(--fTitle); font-size:16px; color:var(--o3); white-space:nowrap;} .cpV i{display:block; font-style:normal; font-size:12px; font-weight:700; color:var(--omut);}
+  .plPage .plCcR.inv{grid-template-columns:92px 1fr 104px 190px 76px 104px;}
   .plPage .plCcR > div{padding:8px 7px; border-left:1px solid #cfd8e3; text-align:center;} .plPage .plCcR > div:last-child{border-left:none;} .plPage .plCcR > div:nth-child(2){text-align:right;}
   .plPage .plCcR.h{background:#0f2747; color:#fff; font-weight:800;} .plPage .plCcR.alt{background:#f7f9fc;} .plPage .plCcR.tot{background:#fdf1c8; font-weight:900;}
   /* الثيمات وحجم الخط (إعداداتي) */
@@ -3369,7 +3372,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.66.0-beta';
+  const APP_VERSION_ = 'v1.67.0-beta';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -10416,7 +10419,7 @@
     const cached = invCacheGet_(c.code);
     body.innerHTML = cached ? invHtml_(cached.v, cached.t, true) : '<div class="aiStatus">جاري جلب الفواتير من الشركة...</div>';
     fetchInvoices_(c.code)
-      .then(function(r){ if(!document.getElementById('dlOverlay').hidden) body.innerHTML = invHtml_(r.data, r.at, !r.fresh); })
+      .then(function(r){ if(!document.getElementById('dlOverlay').hidden && !document.getElementById('cpBox')) body.innerHTML = invHtml_(r.data, r.at, !r.fresh); })
       .catch(function(err){
         if(err && err.denied) body.innerHTML = '<div class="aiStatus err">' + escapeHtml(err.message) + '</div>';
         else if(!cached) body.innerHTML = '<div class="aiStatus err">السيرفر مش متاح دلوقتي — جرّب كمان شوية</div>';
@@ -12578,7 +12581,8 @@
     let h = '';
     if(stale) h += '<div class="note" style="margin-bottom:8px; color:var(--gold-d);">⚠️ دي آخر نسخة اتحفظت على الموبايل' +
       (at ? ' (' + new Date(at).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')' : '') + ' — السيرفر مش متاح دلوقتي</div>';
-    const csBtn = '<button type="button" class="ghost csOpen" onclick="openCustSales_()">📊 مبيعاته شهري / سنوي</button>';
+    const csBtn = '<button type="button" class="ghost csOpen" onclick="openCustSales_()">📊 مبيعاته شهري / سنوي</button>' +
+      (state.isAdmin && invCur_ && /^\d+$/.test(String(invCur_.code)) ? '<button type="button" class="ghost csOpen" onclick="cpOpen_(invCur_.code, invCur_.name)">🧾 فواتيره اتسدّدت إمتى</button>' : '');
     if(!d.invoices || !d.invoices.length) return h + '<div class="empty">مفيش فواتير للتاجر ده في آخر 12 شهر</div>' + csBtn;
     h += dlSum_([d.invoices.length + ' فاتورة', 'آخر شراء ' + ymdToDmy_(d.lastDate), fmt(d.total12m) + ' ج']);
     h += csBtn;
@@ -14238,8 +14242,74 @@
     const y = o.to.slice(0, 4);
     if(o.from !== y + '-01-01') h += '<button type="button" class="ghost" style="width:100%;" onclick="ccOneYear_()">📅 كل دفعات سنة ' + y + '</button>';
     if(R.length) h += '<div class="ccAct"><button type="button" class="primary" onclick="ccPdf_(1)">📄 PDF</button><button type="button" class="copyBtn" onclick="ccOneXl_()">📥 إكسل</button></div>';
-    h += '<button type="button" class="ghost" style="width:100%;" onclick="openCustInvoicesFor_(cc_.one.c, cc_.one.n, false)">🧾 فواتيره ومبيعاته</button></div>';
+    h += '<button type="button" class="primary" style="width:100%; margin-bottom:8px;" onclick="cpOpen_(cc_.one.c, cc_.one.n)">🧾 فواتيره اتسدّدت إمتى</button><button type="button" class="ghost" style="width:100%;" onclick="openCustInvoicesFor_(cc_.one.c, cc_.one.n, false)">🧾 فواتيره ومبيعاته</button></div>';
     document.getElementById('dlBody').innerHTML = h;
+  }
+  // ---------- 🧾 سداد الفواتير: كل فاتورة اتسدّدت إمتى (محسوبة: الأقدم يتسدّد الأول) ----------
+  var cp_ = { c: '', n: '', d: null, f: 'all' };
+  function cpOpen_(c, n){
+    dlEnter_('🧾 سداد فواتير ' + n, '');
+    cp_ = { c: c, n: n, d: null, f: 'all' };
+    cpLoad_();
+  }
+  function cpLoad_(){
+    const o = cp_, b = document.getElementById('dlBody');
+    b.innerHTML = '<div class="aiStatus" id="cpBox">جاري التحميل...</div>';
+    const here = function(){ return cp_ === o && document.getElementById('cpBox'); };
+    fetch(SB_RPC_URL.replace(/\/api$/, '/cust_pay'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_PUBLIC_KEY }, body: JSON.stringify({ auth: state.auth, acct: o.c }) })
+      .then(function(r){ return r.json(); }, function(){ throw new Error('تعذر الاتصال بالسيرفر'); })
+      .then(function(d){ if(!d || d.ok !== true) throw new Error((d && (d.error || d.message)) || 'حصل خطأ'); if(!here()) return; o.d = d.result; b.scrollTop = 0; cpRender_(); })
+      .catch(function(e){ if(here()) b.innerHTML = '<div id="cpBox"><div class="aiStatus err">' + escapeHtml(e.message) + '</div><button type="button" class="ghost" style="width:100%;" onclick="cpLoad_()">جرّب تاني</button></div>'; });
+  }
+  function cpDays_(a, b){ return Math.round((new Date(b) - new Date(a)) / 86400000); }
+  function cpNm_(r){ return r.f || 'رصيد من قبل 2026'; }
+  function cpTxt_(r){
+    if(r.st === 'paid') return 'اتسدّدت ' + ymdToDmy_(r.p);
+    if(r.st === 'cheque') return 'عليها شيك يستحق ' + ymdToDmy_(r.p);
+    return r.st === 'part' ? 'فاضل منها ' + fmtPrice_(r.rem) : 'لسه ما اتسدّدتش';
+  }
+  // المدة: للمسدّدة لحد يوم السداد، وللي لسه لحد النهارده
+  function cpAge_(r){ return !r.d ? null : cpDays_(r.d, r.st === 'paid' ? r.p : cp_.d.today); }
+  function cpIn_(r, f){ return f === 'all' || (f === 'open' ? r.st === 'open' || r.st === 'part' : r.st === f); }
+  // متوسط أيام السداد بالقيمة، لفواتير آخر 6 شهور اللي اتسدّدت (ولو مفيش: كل المسدّد)
+  function cpAvg_(){
+    const P = cp_.d.rows.filter(function(r){ return r.st === 'paid' && r.d; }), N = P.filter(function(r){ return cpDays_(r.d, cp_.d.today) <= 183; }), L = N.length ? N : P;
+    const v = L.reduce(function(t, r){ return t + r.v; }, 0);
+    return v ? Math.round(L.reduce(function(t, r){ return t + r.v * cpAge_(r); }, 0) / v) : null;
+  }
+  function cpSet_(f){ cp_.f = f; cpRender_(); }
+  function cpRender_(){
+    const D = cp_.d, R = D.rows, avg = cpAvg_(), O = R.filter(function(r){ return cpIn_(r, 'open'); }), rem = O.reduce(function(t, r){ return t + r.rem; }, 0), Od = O.filter(function(r){ return r.d; }), old = Od.length ? cpAge_(Od[Od.length - 1]) : null;
+    document.getElementById('dlSub').textContent = [cp_.c, D.rep].filter(Boolean).join(' • ');
+    let h = '<div id="cpBox"><div class="pfHero"><span>بيسدّد الفاتورة في المتوسط خلال</span><b style="direction:rtl;">' + (avg == null ? '—' : avg + ' <small>يوم</small>') + '</b></div>' +
+      '<div class="pfTiles"><div><span>لسه مفتوح (' + O.length + ' فاتورة)</span><b>' + fmt(Math.round(rem)) + '</b></div><div class="gold"><span>أقدم فاتورة مفتوحة</span><b style="direction:rtl;">' + (old == null ? '—' : 'من ' + old + ' يوم') + '</b></div></div>' +
+      (D.pend > 0 ? '<div class="pfYtd">عنده شيكات لسه ما اتحصّلتش بـ <b>' + fmt(Math.round(D.pend)) + '</b> ج</div>' : D.bal < -1 ? '<div class="pfYtd">ليه رصيد عندنا <b>' + fmt(Math.round(-D.bal)) + '</b> ج</div>' : '');
+    const F = [['all', 'الكل'], ['open', 'لسه مفتوحة'], ['cheque', 'عليها شيك'], ['paid', 'اتسدّدت']];
+    h += '<div class="pfMonths" id="cpF">' + F.map(function(f){ const n = R.filter(function(r){ return cpIn_(r, f[0]); }).length; return !n && f[0] !== 'all' ? '' : '<button type="button" class="' + (cp_.f === f[0] ? 'on' : '') + '" onclick="cpSet_(\'' + f[0] + '\')">' + f[1] + ' (' + n + ')</button>'; }).join('') + '</div>';
+    const L = R.filter(function(r){ return cpIn_(r, cp_.f); });
+    h += L.length ? L.map(function(r){
+      const a = cpAge_(r);
+      return '<div class="ccP cpR ' + r.st + '"><div><b>' + escapeHtml(cpNm_(r)) + '</b><small>' + (r.d ? 'بتاريخ ' + ymdToDmy_(r.d) : 'فواتير قديمة') + '</small><small class="cpS">' + escapeHtml(cpTxt_(r)) + '</small></div><div class="cpV"><span dir="ltr">' + fmtPrice_(r.v) + '</span>' + (a == null ? '' : '<i>' + (r.st === 'paid' ? (a ? 'بعد ' + a + ' يوم' : 'في يومها') : 'من ' + a + ' يوم') + '</i>') + '</div></div>';
+    }).join('') : '<div class="empty">مفيش فواتير هنا</div>';
+    if(L.length) h += '<div class="ccAct"><button type="button" class="primary" onclick="cpPdf_()">📄 PDF</button><button type="button" class="copyBtn" onclick="cpXl_()">📥 إكسل</button></div>';
+    h += '<div class="note" style="margin-top:10px;">⚠️ تواريخ السداد <b>محسوبة</b> بقاعدة «الأقدم يتسدّد الأول»، لأن ملفات الشركة مش بتربط الدفعة بالفاتورة. المرتجع بيتحسب سداد، والشيك يوم تحصيله. فواتير أول 2026 تواريخها تقريبية. ملف الأرصدة لحد ' + ymdToDmy_(D.asof) + '.</div>' + syncFoot_(['journal', 'cash', 'cheque_coll', 'balances']) + '</div>';
+    document.getElementById('dlBody').innerHTML = h;
+  }
+  function cpRows_(){ return cp_.d.rows.filter(function(r){ return cpIn_(r, cp_.f); }); }
+  function cpXl_(){
+    const L = cpRows_(), sum = function(k){ return Math.round(L.reduce(function(t, r){ return t + r[k]; }, 0)); }, avg = cpAvg_(), S = { paid: 'اتسدّدت', cheque: 'عليها شيك', part: 'جزء منها', open: 'مفتوحة' };
+    xlExport_('سداد فواتير ' + cp_.n, 'سداد فواتير ' + cp_.n, cp_.c + (avg == null ? '' : ' • متوسط السداد ' + avg + ' يوم') + ' • محسوبة: الأقدم يتسدّد الأول', [{ name: 'الفواتير', cols: [['الفاتورة', 20], ['التاريخ', 13], ['المبلغ', 16, XL_MONEY_], ['الحالة', 14], ['تاريخ السداد / الشيك', 18], ['المدة بالأيام', 13], ['الباقي', 16, XL_MONEY_]],
+      rows: L.map(function(r){ return [cpNm_(r), r.d ? ymdToDmy_(r.d) : '', r.v, S[r.st], r.p ? ymdToDmy_(r.p) : '', cpAge_(r), r.rem || '']; }), total: ['الإجمالي', '', sum('v'), '', '', '', sum('rem')] }]);
+  }
+  function cpPdf_(){
+    const L = cpRows_(), avg = cpAvg_(), sum = function(k){ return L.reduce(function(t, r){ return t + r[k]; }, 0); };
+    const x = { t: 'سداد الفواتير', who: cp_.n + ' — ' + cp_.c, sub: 'لحد ' + ymdToDmy_(cp_.d.today) + (avg == null ? '' : ' • متوسط السداد ' + avg + ' يوم') + (cp_.d.rep ? ' • المندوب: ' + cp_.d.rep : ''), cls: 'inv', foot: 'تواريخ السداد محسوبة: الأقدم يتسدّد الأول', head: ['التاريخ', 'الفاتورة', 'المبلغ', 'الحالة', 'المدة', 'الباقي'],
+      rows: L.map(function(r){ const a = cpAge_(r); return [r.d ? ymdToDmy_(r.d) : '—', cpNm_(r), fmtPrice_(r.v), r.st === 'part' ? 'اتسدّد جزء منها' : cpTxt_(r), a == null ? '' : a + ' يوم', r.rem ? fmtPrice_(r.rem) : '']; }), tot: ['', 'الإجمالي', fmtPrice_(sum('v')), '', '', sum('rem') ? fmtPrice_(sum('rem')) : ''] };
+    const file = ('سداد فواتير ' + cp_.n).replace(/[\\\/:*?"<>|]/g, ' ') + ' ' + ymd_(new Date()) + '.pdf';
+    showLoading(true);
+    return Promise.all([ensureHtml2CanvasLoaded_(), ensureJsPdfLoaded_()]).then(function(){ return ccPdfBlob_(x); })
+      .then(function(b){ showLoading(false); return shareOrDownload_(b, file, 'share'); })
+      .catch(function(e){ showLoading(false); onError(e); });
   }
   // ---------- إكسل و PDF ----------
   function ccOneXl_(){
@@ -14280,7 +14350,7 @@
       const row = function(c, k){ return '<div class="plCcR ' + x.cls + ' ' + k + '">' + c.map(function(v){ return '<div>' + e(String(v)) + '</div>'; }).join('') + '</div>'; };
       const newPage = function(){
         const pg = document.createElement('div'); pg.className = 'plPage';
-        pg.innerHTML = '<div class="plTop"><div class="plTxt"><b>' + x.t + '</b><span>' + e(x.who) + '</span><b style="font-size:14px;">' + e(x.sub) + '</b></div><img src="' + LOGO_W_ + '" alt="TOUCH"></div><div class="plBody">' + row(x.head, 'h') + '</div><div class="plFoot" style="direction:rtl; text-align:center;">من سيستم الشركة • الشيك بيتحسب يوم تحصيله • صفحة <span class="plNo"></span></div>';
+        pg.innerHTML = '<div class="plTop"><div class="plTxt"><b>' + x.t + '</b><span>' + e(x.who) + '</span><b style="font-size:14px;">' + e(x.sub) + '</b></div><img src="' + LOGO_W_ + '" alt="TOUCH"></div><div class="plBody">' + row(x.head, 'h') + '</div><div class="plFoot" style="direction:rtl; text-align:center;">من سيستم الشركة • ' + (x.foot || 'الشيك بيتحسب يوم تحصيله') + ' • صفحة <span class="plNo"></span></div>';
         stage.appendChild(pg); pages.push(pg); body = pg.querySelector('.plBody');
       };
       const add = function(h){ const w = document.createElement('div'); w.innerHTML = h; body.appendChild(w); if(body.scrollHeight > body.clientHeight + 1 && body.children.length > 2){ body.removeChild(w); newPage(); body.appendChild(w); } };
