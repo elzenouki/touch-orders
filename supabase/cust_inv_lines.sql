@@ -1,7 +1,9 @@
--- 🧾 سداد الفواتير: أصناف فواتير العميل، ومين فيها نازل بسعر عرض
--- العرض محسوب: صافي سعر القطعة (بالضريبة) أقل 10% أو أكتر من وسيط باقي عملاء نفس المجموعة (30 يوم، أو 120 لو العملا قليلين)،
--- وأقل من خصم العميل المعتاد. الفواتير اللي أصنافها مش مطابقة لإجماليها مش بتتحسب
-create or replace function public.cust_inv_lines(auth jsonb, acct text)
+-- 🧾 سداد الفواتير: أصناف فواتير العميل، ومين فيها نازل بعرض
+-- العرض = خصم إضافي 3% أو أكتر فوق خصم العميل الطبيعي (مركّب: 5% فوق 9.75% = 14.26%):
+--   الخصم الفعلي = صافي القطعة (بالضريبة) بالنسبة لسعر القايمة وقتها، فبيمسك الخصم المكتوب والسعر المخفّض
+--   سعر القايمة = أكتر سعر اتباع بيه الصنف لباقي عملاء المجموعة (45 يوم قبل / بعد، الأقل فيهم عشان الزيادات، وإلا 120 يوم)
+--   الخصم الطبيعي = أعلى خصم متكرر في 15% على الأقل من فواتير العميل (وفاتورتين على الأقل)، وإلا الأكثر تكرارًا
+create or replace function public.cust_inv_lines2(auth jsonb, acct text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $function$
 #variable_conflict use_column
 declare
@@ -27,25 +29,31 @@ begin
   ), mine as materialized (
     select l0.*, fx.kf, fx.fit, l0.v * fx.kf / nullif(l0.q, 0) np from l0 join fx using (f) where l0.a = k and l0.q > 0
   ), peer as materialized (
-    select l0.a, l0.c, l0.g, l0.d, l0.v * fx.kf / l0.q np from l0 join fx using (f) where l0.q > 0 and l0.v > 0 and fx.fit and l0.a <> k and l0.c in (select c from mine)
+    select distinct l0.a, l0.c, l0.g, l0.d, round(l0.p * fx.kf) gp from l0 join fx using (f) where l0.q > 0 and l0.v > 0 and l0.p > 0 and fx.fit and l0.a <> k and l0.c in (select c from mine)
   ), key as (
     select distinct c, g, d from mine
-  ), near as materialized (  -- سعر كل عميل تاني: أقرب فاتورة ليه من يوم الفاتورة دي
-    select distinct on (key.c, key.g, key.d, peer.a) key.c, key.g, key.d, peer.np, abs(peer.d - key.d) <= 30 nr
-      from key join peer on peer.c = key.c and peer.g = key.g and peer.d between key.d - 120 and key.d + 120 order by key.c, key.g, key.d, peer.a, abs(peer.d - key.d), peer.np desc
-  ), med as materialized (  -- قريب (30 يوم) لو فيه 3 عملاء، وإلا 120 يوم
-    select c, g, d, case when count(*) filter (where nr) >= 3 then percentile_cont(0.5) within group (order by np) filter (where nr) else percentile_cont(0.5) within group (order by np) end::numeric med, count(*) na
-      from near group by 1, 2, 3
-  ), own as (  -- مستوى خصم العميل المعتاد: خصمه الثابت مش عرض
-    select percentile_cont(0.5) within group (order by m.np / med.med)::numeric ur from mine m join med using (c, g, d) where m.v > 0 and med.na >= 2 and med.med > 0
+  ), pr as materialized (
+    select key.c, key.g, key.d, peer.gp, count(distinct peer.a) filter (where peer.d <= key.d and peer.d >= key.d - 45) nb, count(distinct peer.a) filter (where peer.d >= key.d and peer.d <= key.d + 45) nf, count(distinct peer.a) nn
+      from key join peer on peer.c = key.c and peer.g = key.g and peer.d between key.d - 120 and key.d + 120 group by 1, 2, 3, 4
+  ), lst as materialized (
+    select c, g, d, coalesce(least((array_agg(gp order by nb desc, gp desc) filter (where nb >= 2))[1], (array_agg(gp order by nf desc, gp desc) filter (where nf >= 2))[1]), (array_agg(gp order by nn desc, gp desc))[1]) lp, bool_or(nb >= 2) nb0 from pr group by 1, 2, 3
+  ), ownp as (  -- سعر الصنف المتكرر عند العميل نفسه (3 فواتير): بديل لو مفيش بيع لغيره قبلها، عشان سعر ما قبل الزيادة ما يتحسبش عرض
+    select c, g, d, (array_agg(gp order by n desc, gp desc))[1] op from (select key.c, key.g, key.d, round(m.p * m.kf) gp, count(distinct m.f) n from key join mine m on m.c = key.c and m.g = key.g and m.p > 0 and m.d between key.d - 45 and key.d + 45 group by 1, 2, 3, 4 having count(distinct m.f) >= 3) z group by 1, 2, 3
+  ), lsx as materialized (
+    select lst.c, lst.g, lst.d, case when lst.nb0 then lst.lp else least(lst.lp, ownp.op) end lp from lst left join ownp using (c, g, d)
+  ), ed as materialized (
+    select m.*, lst.lp, (case when m.v > 0 and lst.lp > 0 then 1 - m.np / lst.lp when m.x + m.v > 0 then m.x / (m.x + m.v) else 0 end) * 100 e from mine m left join lsx lst using (c, g, d)
+  ), lvl as (
+    select round(e) b, percentile_cont(0.5) within group (order by e)::numeric e, count(distinct f) n from ed where v > 0 and fit and e > -1 group by 1
+  ), nat as (
+    select greatest(0, coalesce((select max(e) from lvl where n >= 2 and n >= 0.15 * (select count(distinct f) from ed where v > 0)), (select e from lvl order by n desc, e desc limit 1), 0)) z
   ), r as (
-    select m.*, med.med, case when m.fit and m.v > 0 and med.na >= 2 and m.np <= med.med * 0.9 and m.np <= med.med * own.ur * 0.93 then round((1 - m.np / med.med) * 100) end o
-      from mine m left join med using (c, g, d) cross join own
+    select ed.*, nat.z, case when ed.fit and ed.v > 0 and ed.e - nat.z >= 2 and (1 - (100 - ed.e) / nullif(100 - nat.z, 0)) * 100 >= 3 then round((1 - (100 - ed.e) / (100 - nat.z)) * 100, 1) end o from ed cross join nat
   )
   select coalesce(jsonb_object_agg(f, ls), '{}') into res from (
     select f, jsonb_agg(jsonb_build_object('c', c, 'n', n, 'q', q, 'p', round(p * kf, 2), 'x', case when x > 0 and x + v > 0 then round(x / (x + v) * 100, 2) else 0 end,
-      'v', round(v * kf, 2), 'np', round(np, 2), 'o', o, 'm', case when o is not null then round(med, 2) end) order by v desc, c) ls from r group by f) t;
+      'v', round(v * kf, 2), 'np', round(np, 2), 'o', o, 'z', case when o is not null then round(z, 2) end, 'm', case when o is not null then lp end) order by v desc, c) ls from r group by f) t;
   return jsonb_build_object('ok', true, 'result', res);
 end $function$;
-revoke all on function public.cust_inv_lines(jsonb, text) from public;
-grant execute on function public.cust_inv_lines(jsonb, text) to anon, authenticated;
+revoke all on function public.cust_inv_lines2(jsonb, text) from public;
+grant execute on function public.cust_inv_lines2(jsonb, text) to anon, authenticated;
