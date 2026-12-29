@@ -1,9 +1,10 @@
 -- 🧾 سداد الفواتير: أصناف فواتير العميل، ومين فيها نازل بعرض
 -- العرض = خصم إضافي 3% أو أكتر فوق خصم العميل الطبيعي (مركّب: 5% فوق 9.75% = 14.26%):
---   الخصم الفعلي = صافي القطعة (بالضريبة) بالنسبة لسعر القايمة وقتها، فبيمسك الخصم المكتوب والسعر المخفّض
+--   الخصم الفعلي = الأكبر من الخصم المكتوب وصافي القطعة (بالضريبة) بالنسبة لسعر القايمة وقتها، فبيمسك الخصم المكتوب والسعر المخفّض
 --   سعر القايمة = أكتر سعر اتباع بيه الصنف لباقي عملاء المجموعة (45 يوم قبل / بعد، الأقل فيهم عشان الزيادات، وإلا 120 يوم)
---   الخصم الطبيعي = أعلى خصم متكرر في 15% على الأقل من فواتير العميل (وفاتورتين على الأقل)، وإلا الأكثر تكرارًا
-create or replace function public.cust_inv_lines2(auth jsonb, acct text)
+--   الخصم الطبيعي = الأعلى من المتكرر في الشهور اللي من غير حملات (أبريل ومايو 2026) والمتكرر في الحملات ناقص خطوة 5%
+--   (5% كمان على كل العملاء في الحملات: 0 ← 5، و5 ← 9.75، و9.75 ← 14.26، و14 ← 18.3)
+create or replace function public.cust_inv_lines3(auth jsonb, acct text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $function$
 #variable_conflict use_column
 declare
@@ -42,18 +43,25 @@ begin
   ), lsx as materialized (
     select lst.c, lst.g, lst.d, case when lst.nb0 then lst.lp else least(lst.lp, ownp.op) end lp from lst left join ownp using (c, g, d)
   ), ed as materialized (
-    select m.*, lst.lp, (case when m.v > 0 and lst.lp > 0 then 1 - m.np / lst.lp when m.x + m.v > 0 then m.x / (m.x + m.v) else 0 end) * 100 e from mine m left join lsx lst using (c, g, d)
+    select m.*, lst.lp, greatest(case when m.v > 0 and lst.lp > 0 then 1 - m.np / lst.lp end, case when m.x > 0 and m.x + m.v > 0 then m.x / (m.x + m.v) end, case when lst.lp is null then 0 end) * 100 e, case when m.x > 0 and m.x + m.v > 0 then m.x / (m.x + m.v) * 100 end w from mine m left join lsx lst using (c, g, d)
+  ), mon as materialized (  -- شهور من غير حملة: أقل من ربع أسطر الجملة (5% / 9.75%) على 9.75%
+    select date_trunc('month', d) mo, count(*) filter (where x / (x + v) > 0.09) < 0.25 * count(*) lean
+      from l0 where g ~ 'جمل' and q > 0 and v > 0 and x > 0 and (round(x / (x + v) * 100, 1) = 5 or round(x / (x + v) * 100, 1) between 9.7 and 9.8) group by 1
   ), lvl as (
-    select round(e) b, percentile_cont(0.5) within group (order by e)::numeric e, count(distinct f) n from ed where v > 0 and fit and e > -1 group by 1
-  ), nat as (
-    select greatest(0, coalesce((select max(e) from lvl where n >= 2 and n >= 0.15 * (select count(distinct f) from ed where v > 0)), (select e from lvl order by n desc, e desc limit 1), 0)) z
+    select coalesce(mon.lean, false) lean, ed.g ~ 'جمل' w, round(coalesce(ed.w, ed.e)) b, percentile_cont(0.5) within group (order by coalesce(ed.w, ed.e))::numeric e, count(distinct ed.f) n
+      from ed left join mon on mon.mo = date_trunc('month', ed.d) where ed.v > 0 and ed.fit and coalesce(ed.w, ed.e) > -1 group by 1, 2, 3
+  ), nat as (  -- الأعلى من: المتكرر في الشهور اللي من غير حملة، والمتكرر في الحملات ناقص خطوة 5% (وغير الجملة: المتكرر)
+    select round(greatest(0, (select e from lvl where lean and w order by n desc, e limit 1),
+      (select case when w and e >= 4.5 then 100 - (100 - e) / 0.95 else e end from lvl where not (lean and w) order by n desc, e limit 1)), 2) z0
+  ), nt as (
+    select case when z0 < 2 then 0 else z0 end z from nat
   ), r as (
-    select ed.*, nat.z, case when ed.fit and ed.v > 0 and ed.e - nat.z >= 2 and (1 - (100 - ed.e) / nullif(100 - nat.z, 0)) * 100 >= 3 then round((1 - (100 - ed.e) / (100 - nat.z)) * 100, 1) end o from ed cross join nat
+    select ed.*, nt.z, case when ed.fit and ed.v > 0 and ed.e - nt.z >= 2 and (1 - (100 - ed.e) / nullif(100 - nt.z, 0)) * 100 >= 3 then round((1 - (100 - ed.e) / (100 - nt.z)) * 100, 1) end o from ed cross join nt
   )
-  select coalesce(jsonb_object_agg(f, ls), '{}') into res from (
+  select coalesce(jsonb_object_agg(f, ls), '{}') || jsonb_build_object('_z', (select z from nt)) into res from (
     select f, jsonb_agg(jsonb_build_object('c', c, 'n', n, 'q', q, 'p', round(p * kf, 2), 'x', case when x > 0 and x + v > 0 then round(x / (x + v) * 100, 2) else 0 end,
-      'v', round(v * kf, 2), 'np', round(np, 2), 'o', o, 'z', case when o is not null then round(z, 2) end, 'm', case when o is not null then lp end) order by v desc, c) ls from r group by f) t;
+      'v', round(v * kf, 2), 'np', round(np, 2), 'o', o, 'z', case when o is not null then z end, 'm', case when o is not null then lp end) order by v desc, c) ls from r group by f) t;
   return jsonb_build_object('ok', true, 'result', res);
 end $function$;
-revoke all on function public.cust_inv_lines2(jsonb, text) from public;
-grant execute on function public.cust_inv_lines2(jsonb, text) to anon, authenticated;
+revoke all on function public.cust_inv_lines3(jsonb, text) from public;
+grant execute on function public.cust_inv_lines3(jsonb, text) to anon, authenticated;

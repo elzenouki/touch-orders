@@ -3190,7 +3190,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.52.0';
+  const APP_VERSION_ = 'v1.53.0';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -13114,7 +13114,7 @@
   // أصناف كل فواتير العميل + العروض (بتتحمّل في الخلفية بعد القايمة)
   function cpLines_(o){
     o.Le = '';
-    fetch(SB_RPC_URL.replace(/\/api$/, '/cust_inv_lines2'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_PUBLIC_KEY }, body: JSON.stringify({ auth: state.auth, acct: o.c }) })
+    fetch(SB_RPC_URL.replace(/\/api$/, '/cust_inv_lines3'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_PUBLIC_KEY }, body: JSON.stringify({ auth: state.auth, acct: o.c }) })
       .then(function(r){ return r.json(); }, function(){ throw new Error('تعذر الاتصال بالسيرفر'); })
       .then(function(d){ if(!d || d.ok !== true) throw new Error((d && (d.error || d.message)) || 'حصل خطأ'); o.L = d.result; })
       .catch(function(e){ o.Le = e.message; })
@@ -13143,7 +13143,7 @@
     const L = cpOf_(r), t = L.reduce(function(s, l){ return s + l.v; }, 0);
     h += L.length ? L.map(function(l){
       return '<div class="cpL"><div><b>' + escapeHtml(l.n || l.c) + '</b><small>' + escapeHtml(l.c) + ' • ' + fmt(l.q) + ' × ' + fmtPrice_(l.p) + (l.x ? ' • خصم ' + l.x + '%' : '') + '</small>' +
-        (l.o ? '<em>🏷️ عرض: خصم إضافي ' + l.o + '% فوق خصمه الطبيعي ' + l.z + '%' + (l.m ? '<br>سعر القايمة ' + fmtPrice_(l.m) + ' والقطعة نزلت صافي ' + fmtPrice_(l.np) : '') + '</em>' : '') + (/هدي[ةه]/.test(l.n || '') ? '<em>🎁 معاها هدية</em>' : '') + '</div><span>' + fmtPrice_(l.v) + '</span></div>';
+        (l.o ? '<em>🏷️ عرض: خصم إضافي ' + l.o + '% ' + (l.z >= 4 ? 'فوق خصمه الطبيعي ' + l.z + '%' : '(هو في العادي من غير خصم)') + (l.m ? '<br>سعر القايمة ' + fmtPrice_(l.m) + ' والقطعة نزلت صافي ' + fmtPrice_(l.np) : '') + '</em>' : '') + (/هدي[ةه]/.test(l.n || '') ? '<em>🎁 معاها هدية</em>' : '') + '</div><span>' + fmtPrice_(l.v) + '</span></div>';
     }).join('') : '<div class="empty">أصناف الفاتورة دي مش موجودة في ملف المبيعات</div>';
     if(L.length && Math.abs(t - r.v) > 2) h += '<div class="note">⚠️ مجموع الأصناف في ملف المبيعات ' + fmtPrice_(t) + '، وإجمالي الفاتورة ' + fmtPrice_(r.v) + '.</div>';
     return h + '<div class="invPdfBox" data-inv="' + escapeHtml(r.f) + '" style="margin-top:8px;"><button type="button" class="ghost" onclick="invPdf_(this.parentNode, { code: cp_.c, name: cp_.n })">📄 الفاتورة PDF</button></div></div>';
@@ -13171,6 +13171,7 @@
     let h = '<div id="cpBox"><div class="pfHero"><span>بيسدّد الفاتورة في المتوسط خلال</span><b style="direction:rtl;">' + (avg == null ? '—' : avg + ' <small>يوم</small>') + '</b></div>' +
       '<div class="pfTiles"><div><span>لسه مفتوح (' + O.length + ' فاتورة)</span><b>' + fmt(Math.round(rem)) + '</b></div><div class="gold"><span>أقدم فاتورة مفتوحة</span><b style="direction:rtl;">' + (old == null ? '—' : 'من ' + old + ' يوم') + '</b></div></div>' +
       (D.pend > 0 ? '<div class="pfYtd">عنده شيكات لسه ما اتحصّلتش بـ <b>' + fmt(Math.round(D.pend)) + '</b> ج</div>' : D.bal < -1 ? '<div class="pfYtd">ليه رصيد عندنا <b>' + fmt(Math.round(-D.bal)) + '</b> ج</div>' : '');
+    if(cp_.L && cp_.L._z != null) h += '<div class="pfYtd">خصمه الطبيعي: <b>' + (cp_.L._z >= 4 ? cp_.L._z + '%' : 'من غير خصم') + '</b></div>';
     const F = [['all', 'الكل'], ['open', 'لسه مفتوحة'], ['cheque', 'عليها شيك'], ['paid', 'اتسدّدت'], ['offer', '🏷️ فيها عرض']];
     h += '<div class="pfMonths" id="cpF">' + F.map(function(f){ const n = R.filter(function(r){ return cpIn_(r, f[0]); }).length; return !n && f[0] !== 'all' ? '' : '<button type="button" class="' + (cp_.f === f[0] ? 'on' : '') + '" onclick="cpSet_(\'' + f[0] + '\')">' + f[1] + ' (' + n + ')</button>'; }).join('') + '</div>';
     const L = R.filter(function(r){ return cpIn_(r, cp_.f); });
@@ -13180,7 +13181,7 @@
       return '<' + t + (r.f ? ' type="button" data-f="' + escapeHtml(r.f) + '" aria-expanded="' + !!on + '" onclick="cpTap_(this)"' : '') + ' class="ccP cpR ' + r.st + (on ? ' on' : '') + '"><div><b>' + escapeHtml(cpNm_(r)) + '</b><small>' + (r.d ? 'بتاريخ ' + ymdToDmy_(r.d) : 'فواتير قديمة') + '</small><small class="cpS">' + escapeHtml(cpTxt_(r)) + '</small>' + (cpOffer_(r) ? '<span class="cpT">🏷️ فيها عرض</span> ' : '') + (cpGift_(r) ? '<span class="cpT">🎁 فيها هدية</span>' : '') + '</div><div class="cpV"><span dir="ltr">' + fmtPrice_(r.v) + '</span>' + (a == null ? '' : '<i>' + (r.st === 'paid' ? (a ? 'بعد ' + a + ' يوم' : 'في يومها') : 'من ' + a + ' يوم') + '</i>') + '</div></' + t + '>' + (on ? cpDet_(r) : '');
     }).join('') : '<div class="empty">مفيش فواتير هنا</div>';
     if(L.length) h += '<div class="ccAct"><button type="button" class="primary" onclick="cpPdf_()">📄 PDF</button><button type="button" class="copyBtn" onclick="cpXl_()">📥 إكسل</button></div>';
-    h += '<div class="note" style="margin-top:10px;">⚠️ تواريخ السداد <b>محسوبة</b> بقاعدة «الأقدم يتسدّد الأول»، لأن ملفات الشركة مش بتربط الدفعة بالفاتورة. المرتجع بيتحسب سداد، والشيك يوم تحصيله. فواتير أول 2026 تواريخها تقريبية. وكلمة <b>«عرض»</b> معناها إن الصنف نازل بخصم إضافي 3% أو أكتر فوق خصم العميل الطبيعي (الخصم المتكرر في فواتيره). ملف الأرصدة لحد ' + ymdToDmy_(D.asof) + '.</div>' + syncFoot_(['journal', 'cash', 'cheque_coll', 'balances']) + '</div>';
+    h += '<div class="note" style="margin-top:10px;">⚠️ تواريخ السداد <b>محسوبة</b> بقاعدة «الأقدم يتسدّد الأول»، لأن ملفات الشركة مش بتربط الدفعة بالفاتورة. المرتجع بيتحسب سداد، والشيك يوم تحصيله. فواتير أول 2026 تواريخها تقريبية. وكلمة <b>«عرض»</b> معناها إن الصنف نازل بخصم إضافي 3% أو أكتر فوق خصم العميل الطبيعي (خصمه في الشهور اللي من غير حملات). ملف الأرصدة لحد ' + ymdToDmy_(D.asof) + '.</div>' + syncFoot_(['journal', 'cash', 'cheque_coll', 'balances']) + '</div>';
     document.getElementById('dlBody').innerHTML = h;
   }
   function cpRows_(){ return cp_.d.rows.filter(function(r){ return cpIn_(r, cp_.f); }); }
