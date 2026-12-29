@@ -30,7 +30,7 @@ begin
     hit := null;
     if p.method <> 'شيك' then
       select c.unique_key into hit from erp.cash_collections c
-       where btrim(c."كود العميل") = any(p.ks) and abs(c."مبلغ العملة") = p.amount and c."تاريخ التحصيل" between p.day - 3 and p.day + 15
+       where btrim(c."كود العميل") = any(p.ks) and coalesce(c."مدين", 0) = 0 and abs(c."مبلغ العملة") = p.amount and c."تاريخ التحصيل" between p.day - 3 and p.day + 15
          and (p_before is null or c."تاريخ التحصيل" < p_before) and c.unique_key <> all(used)
        order by c."تاريخ التحصيل", c.unique_key limit 1;
       if hit is not null then used := used || hit; end if;
@@ -53,7 +53,7 @@ begin
   select b.a, round(b.v - coalesce(j.v, 0) + coalesce(c.v, 0), 2)
     from (select btrim("حساب العميل") a, sum("رصيد الإقفال") v from erp.customer_balances where btrim("حساب العميل") <> '' group by 1) b
     left join (select btrim("حساب الفاتورة") a, sum("مبلغ الفاتورة") v from erp.sales_journal where "التاريخ" >= p_day group by 1) j on j.a = b.a
-    left join (select btrim("كود العميل") a, sum("مبلغ العملة" - coalesce("مدين", 0)) v from erp.cash_collections where "تاريخ التحصيل" >= p_day group by 1) c on c.a = b.a
+    left join (select btrim("كود العميل") a, sum(case when coalesce("مدين", 0) > 0 then -"مدين" else "مبلغ العملة" end) v from erp.cash_collections where "تاريخ التحصيل" >= p_day group by 1) c on c.a = b.a
    where b.v is not null;
   get diagnostics n = row_count;
   insert into rep_book_pend select book_unposted_(p_day - 14, p_day - 1, p_day);
