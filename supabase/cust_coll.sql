@@ -1,5 +1,5 @@
 -- 💵 تحصيلات العملاء (للمشرفين، قراءة بس): النقدي والشيكات المحصّلة من سيستم الشركة لكل عميل.
--- list: مجموع كل عميل في الفترة • rows: كل الدفعات في الفترة (لعميل واحد لو acct موجود، أو للكل عشان الإكسل).
+-- list: مجموع كل عميل في الفترة، ومقسّم بالشهر (m) • rows: كل الدفعات في الفترة (لعميل واحد لو acct موجود، أو للكل عشان الإكسل).
 -- «رد دفعة» بينزل في ملف الشركة بمبلغ موجب وقيمته في عمود «مدين»، فبيتحسب هنا بالسالب.
 -- نفس أقسام «مبيعات العملاء» (جملة وخاص)، واللي مالوش قسم بيظهر بس لو متسجل عميل في التطبيق.
 create or replace function public.cust_coll(auth jsonb, act text, args jsonb default '{}'::jsonb)
@@ -39,12 +39,15 @@ begin
      where s.sec in ('جملة', 'خاص') or (s.sec is null and c.rep is not null)
   ), ok as (
     select * from i where not erp.is_wh(coalesce(rep, '')) and in_scope(sc, rep)
+  ), mm as (
+    select a, jsonb_object_agg(ym, v) m from (select a, to_char(d, 'YYYY-MM') ym, round(sum(v)) v from ev group by 1, 2) z group by a
   )
   select case when act = 'list' then
       (select coalesce(jsonb_agg(x.j order by x.v desc), '[]') from (
          select sum(ev.v) v, jsonb_build_object('c', ok.a, 'n', ok.nm, 'r', coalesce(ok.rep, ''), 's', coalesce(ok.sec, 'أخرى'),
                   'cash', round(coalesce(sum(ev.v) filter (where t = 'cash'), 0)), 'chq', round(coalesce(sum(ev.v) filter (where t = 'cheque'), 0)),
-                  'k', count(*) filter (where ev.v > 0), 'back', round(-coalesce(sum(ev.v) filter (where ev.v < 0), 0)), 'last', max(d) filter (where ev.v > 0)) j
+                  'k', count(*) filter (where ev.v > 0), 'back', round(-coalesce(sum(ev.v) filter (where ev.v < 0), 0)), 'last', max(d) filter (where ev.v > 0),
+                  'm', (select mm.m from mm where mm.a = ok.a)) j
            from ev join ok on ok.a = ev.a group by ok.a, ok.nm, ok.rep, ok.sec) x)
     else
       (select coalesce(jsonb_agg(jsonb_build_object('c', ok.a, 'n', ok.nm, 'r', coalesce(ok.rep, ''), 's', coalesce(ok.sec, 'أخرى'), 'd', ev.d, 't', ev.t, 'v', round(ev.v, 2), 'x', ev.note, 'due', ev.due) order by ev.d desc, ok.a), '[]')

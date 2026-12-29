@@ -1851,6 +1851,7 @@
   .csaRow .ccT{justify-self:end;}
   .ccMo{background:#fff; border:1px solid var(--oline); border-radius:14px; padding:8px 12px; margin-bottom:10px;}
   .ccMo > div{display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center; padding:4px 0; font-size:12.5px; color:var(--omut); font-weight:700;} .ccMo b{color:var(--o3); direction:ltr;}
+  .ccMo > div{grid-template-columns:92px 1fr auto;} .ccMo > div[role=button]{cursor:pointer; min-height:32px;}
   .ccMo i{height:9px; border-radius:5px; background:var(--cream); overflow:hidden; display:block;} .ccMo u{display:block; height:100%; background:#d9a21b; border-radius:5px;}
   .ccP{display:flex; justify-content:space-between; align-items:center; gap:10px; background:#fff; border:1px solid var(--oline); border-radius:12px; padding:9px 12px; margin-bottom:6px;} .ccP > div{min-width:0;}
   .ccP b{display:block; font-size:14px; color:var(--o3);} .ccP small{color:var(--omut); font-size:12px;} .ccP > span{font-family:var(--fTitle); font-size:16px; color:var(--o3); white-space:nowrap;} .ccP.bk > span, .ccP.bk small{color:#a8432f;}
@@ -14072,8 +14073,9 @@
     ldBody_().scrollTop = 0;
   }
   // ================== 💵 تحصيلات العملاء (المدير): النقدي والشيكات المحصّلة لكل عميل من سيستم الشركة ==================
-  var cc_ = { d: null, per: 'm', from: '', to: '', rep: '', sec: '', q: '', sort: 'top', lim: 100, view: [], one: null, seq: 0 };
-  const CC_PER_ = { m: 'الشهر ده', pm: 'الشهر اللي فات', y: 'السنة دي', x: 'فترة تانية' };
+  var cc_ = { d: null, per: 'm', ym: '', yr: '', first: '2026-01', from: '', to: '', rep: '', sec: '', q: '', sort: 'top', lim: 100, view: [], one: null, seq: 0 };
+  const CC_PER_ = { m: '📅 بالشهر', y: '🗓 بالسنة', x: 'من يوم ليوم' };
+  const CC_MO_ = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const CC_SORT_ = { top: 'الأكتر تحصيل', last: 'آخر دفعة الأحدث', old: 'آخر دفعة الأقدم', name: 'الاسم' };
   function ccCall_(act, args){
     return fetch(SB_RPC_URL.replace(/\/api$/, '/cust_coll'), {
@@ -14085,17 +14087,24 @@
     });
   }
   function ccRange_(k){
-    const n = new Date(), y = n.getFullYear(), m = n.getMonth();
-    if(k === 'pm') return [ymd_(new Date(y, m - 1, 1)), ymd_(new Date(y, m, 0))];
-    if(k === 'y') return [y + '-01-01', ymd_(n)];
-    return [ymd_(new Date(y, m, 1)), ymd_(n)];
+    const n = ymd_(new Date()), cap = function(d){ return d > n ? n : d; };
+    if(k === 'y') return [cc_.yr + '-01-01', cap(cc_.yr + '-12-31')];
+    const p = cc_.ym.split('-').map(Number);
+    return [cc_.ym + '-01', cap(ymd_(new Date(p[0], p[1], 0)))];
   }
+  function ccMoNm_(ym){ return CC_MO_[Number(ym.slice(5)) - 1] + ' ' + ym.slice(0, 4); }
+  function ccYms_(){
+    const L = [], n = new Date(); let y = n.getFullYear(), m = n.getMonth() + 1;
+    for(let i = 0; i < 60; i++){ const k = y + '-' + String(m).padStart(2, '0'); L.push(k); if(k <= cc_.first) break; if(!--m){ m = 12; y--; } }
+    return L;
+  }
+  function ccPick_(k, v){ cc_[k] = v; cc_.per = k === 'ym' ? 'm' : 'y'; ccLoad_(); }
   function ccLbl_(f, t){ return 'من ' + ymdToDmy_(f) + ' لـ ' + ymdToDmy_(t); }
   function ccTot_(r){ return r.cash + r.chq; }
   function openCustColl_(){
     dlReset_();
     dlOpen_('💵 تحصيلات العملاء', 'من سيستم الشركة');
-    if(!cc_.from){ const r = ccRange_('m'); cc_.from = r[0]; cc_.to = r[1]; }
+    if(!cc_.ym){ cc_.ym = pfNowYm_(); cc_.yr = cc_.ym.slice(0, 4); }
     ccLoad_();
   }
   function ccLoad_(){
@@ -14104,7 +14113,7 @@
     cc_.d = null; cc_.lim = 100; ccRender_();
     return ccCall_('list', { from: cc_.from, to: cc_.to }).then(function(r){
       if(my !== cc_.seq || document.getElementById('dlOverlay').hidden || dl_.stack.length) return;
-      cc_.d = r; ccRender_();
+      cc_.d = r; if(r.first) cc_.first = String(r.first).slice(0, 7); ccRender_();
     }).catch(function(e){
       const b = document.getElementById('ccList');
       if(my === cc_.seq && b) b.innerHTML = '<div class="aiStatus err">' + escapeHtml(e.message) + '</div><button type="button" class="ghost" style="width:100%;" onclick="ccLoad_()">جرّب تاني</button>';
@@ -14126,12 +14135,17 @@
     rows.forEach(function(r){ reps[r.r || 'من غير مندوب'] = 1; secs[r.s] = 1; });
     if(cc_.d){ if(cc_.rep && !reps[cc_.rep]) cc_.rep = ''; if(cc_.sec && !secs[cc_.sec]) cc_.sec = ''; }
     let h = '<div class="pfMonths" id="ccPer">' + Object.keys(CC_PER_).map(function(k){ return '<button type="button" class="' + (cc_.per === k ? 'on' : '') + '" onclick="ccPer_(\'' + k + '\')">' + CC_PER_[k] + '</button>'; }).join('') + '</div>';
+    if(cc_.per !== 'x'){
+      const yms = ccYms_(), K = cc_.per === 'm' ? yms : yms.map(function(k){ return k.slice(0, 4); }).filter(function(k, i, a){ return a.indexOf(k) === i; }), f = cc_.per === 'm' ? 'ym' : 'yr';
+      h += '<div class="pfMonths" id="ccWhen">' + K.map(function(k){ return '<button type="button" class="' + (cc_[f] === k ? 'on' : '') + '" onclick="ccPick_(\'' + f + '\', \'' + k + '\')">' + (f === 'ym' ? ccMoNm_(k) : k) + '</button>'; }).join('') + '</div>';
+    }
     if(cc_.per === 'x') h += '<div class="ccDt"><label>من<input type="date" id="ccFrom" value="' + cc_.from + '"></label><label>لـ<input type="date" id="ccTo" value="' + cc_.to + '"></label><button type="button" class="primary" onclick="ccDates_()">اعرض</button></div>';
     h += '<div class="ccFil">' + ccSel_('ccRep', 'rep', [['', 'كل المناديب']].concat(Object.keys(reps).sort().map(function(k){ return [k, k]; })), 'المندوب') + ccSel_('ccSort', 'sort', Object.keys(CC_SORT_).map(function(k){ return [k, CC_SORT_[k]]; }), 'الترتيب') + '</div>';
     if(Object.keys(secs).length > 1) h += '<div class="pfMonths">' + [''].concat(Object.keys(secs).sort()).map(function(k){ return '<button type="button" class="' + (cc_.sec === k ? 'on' : '') + '" onclick="ccSet_(\'sec\', \'' + k + '\')">' + (SEC_LIST_[k] || k) + '</button>'; }).join('') + '</div>';
     h += '<input type="search" id="ccQ" placeholder="🔎 اسم العميل أو الكود..." value="' + escapeHtml(cc_.q) + '" oninput="this.setAttribute(\'value\', this.value); cc_.q=this.value; cc_.lim=100; ccList_()" style="margin:0 0 10px;"><div id="ccList"></div>';
     document.getElementById('dlBody').innerHTML = h;
     document.getElementById('dlSub').textContent = ccLbl_(cc_.from, cc_.to);
+    const on = document.querySelector('#ccWhen .on'); if(on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
     ccList_();
   }
   function ccRows_(){
@@ -14157,13 +14171,19 @@
     if(!cc_.d){ box.innerHTML = '<div class="aiStatus">جاري التحميل...</div>'; return; }
     const L = cc_.view = ccRows_(), t = ccSum_(L);
     if(!L.length){ box.innerHTML = '<div class="empty">مفيش تحصيلات هنا في الفترة دي</div>'; return; }
-    box.innerHTML = ccHero_(t, 'إجمالي التحصيل' + (cc_.rep ? ' — ' + cc_.rep : ''), '<b>' + L.length + '</b> عميل دفعوا • <b>' + t.k + '</b> دفعة') +
+    const M = ccMoTot_(L);
+    box.innerHTML = ccHero_(t, 'إجمالي تحصيل ' + (cc_.per === 'm' ? ccMoNm_(cc_.ym) : cc_.per === 'y' ? 'سنة ' + cc_.yr : 'الفترة') + (cc_.rep ? ' — ' + cc_.rep : ''), '<b>' + L.length + '</b> عميل دفعوا • <b>' + t.k + '</b> دفعة') + (cc_.per === 'y' ? ccBars_(M, true) : '') +
       L.slice(0, cc_.lim).map(function(r, i){
         return '<button type="button" class="csaRow" onclick="ccOpen_(' + i + ')"><span class="rk">' + (i + 1) + '</span><b>' + escapeHtml(r.n || r.c) + '</b><span class="amt">' + fmt(Math.round(ccTot_(r))) + '</span><small>' + escapeHtml(r.c) + (r.r && !cc_.rep ? ' • ' + escapeHtml(r.r) : '') + ' • ' + r.k + ' دفعة' + (r.last ? ' • آخرها ' + ymdToDmy_(r.last).slice(0, 5) : '') + '</small><small class="ccT">' + (r.cash && r.chq ? 'نقدي وشيك' : r.chq ? 'شيك' : 'نقدي') + '</small></button>';
       }).join('') +
       (L.length > cc_.lim ? '<button type="button" class="ghost" style="width:100%;" onclick="cc_.lim+=100; ccList_()">اعرض كمان (' + (L.length - cc_.lim) + ')</button>' : '') +
       '<div class="ccAct"><button type="button" class="primary" onclick="ccPdf_(0)">📄 PDF</button><button type="button" class="copyBtn" onclick="ccXl_()">📥 إكسل</button></div>' +
       '<div class="note" style="margin-top:10px;">الأرقام من ملفات الشركة، وآخر دفعة نقدي فيها يوم ' + ymdToDmy_(cc_.d.last) + '. الشيك بيتحسب يوم ما يتحصّل من البنك، واللي لسه ما اتحصّلش في شاشة «الشيكات». جملة وخاص بس.</div>' + syncFoot_(['cash', 'cheque_coll']);
+  }
+  function ccMoTot_(L){ const m = {}; L.forEach(function(r){ Object.keys(r.m || {}).forEach(function(k){ m[k] = (m[k] || 0) + Number(r.m[k]); }); }); return Object.keys(m).sort().reverse().map(function(k){ return [k, m[k]]; }); }
+  function ccBars_(M, go){
+    const mx = Math.max.apply(null, M.map(function(m){ return m[1]; }).concat(1));
+    return '<div class="ccMo">' + M.map(function(m){ return '<div' + (go ? ' role="button" tabindex="0" onclick="ccPick_(\'ym\', \'' + m[0] + '\')"' : '') + '><span>' + ccMoNm_(m[0]) + '</span><i><u style="width:' + Math.max(0, Math.round(m[1] * 100 / mx)) + '%"></u></i><b>' + fmt(Math.round(m[1])) + '</b></div>'; }).join('') + '</div>';
   }
   // ---------- عميل واحد: دفعاته ----------
   function ccOpen_(i){
@@ -14172,7 +14192,7 @@
     cc_.one = { c: r.c, n: r.n || r.c, r: r.r, from: cc_.from, to: cc_.to, rows: null };
     ccOneLoad_();
   }
-  function ccOneYear_(){ const y = cc_.one.to.slice(0, 4), t = ccRange_('y'); cc_.one.from = y + '-01-01'; cc_.one.to = t[0].slice(0, 4) === y ? t[1] : y + '-12-31'; ccOneLoad_(); }
+  function ccOneYear_(){ const y = cc_.one.to.slice(0, 4), n = ymd_(new Date()); cc_.one.from = y + '-01-01'; cc_.one.to = n < y + '-12-31' ? n : y + '-12-31'; ccOneLoad_(); }
   function ccOneLoad_(){
     const o = cc_.one, b = document.getElementById('dlBody'); o.rows = null; b.scrollTop = 0;
     document.getElementById('dlSub').textContent = [o.c, o.r, ccLbl_(o.from, o.to)].filter(Boolean).join(' • ');
@@ -14186,9 +14206,9 @@
   function ccTxt_(r){ return r.v < 0 ? '↩ رجعت للعميل' + (r.x ? ' — ' + r.x : '') : r.t === 'cheque' ? 'شيك ' + r.x + (r.due ? ' — استحقاق ' + ymdToDmy_(r.due) : '') : (r.x || 'نقدي'); }
   function ccMonths_(rows){ const m = {}; rows.forEach(function(r){ const k = r.d.slice(0, 7); m[k] = (m[k] || 0) + r.v; }); return Object.keys(m).sort().reverse().map(function(k){ return [k, m[k]]; }); }
   function ccOneRender_(){
-    const o = cc_.one, R = o.rows, t = ccOneSum_(R), M = ccMonths_(R), mx = Math.max.apply(null, M.map(function(m){ return m[1]; }).concat(1));
+    const o = cc_.one, R = o.rows, t = ccOneSum_(R), M = ccMonths_(R);
     let h = '<div id="ccOne">' + ccHero_(t, 'إجمالي اللي اتحصّل منه', '<b>' + t.k + '</b> دفعة');
-    if(M.length > 1) h += '<div class="ccMo">' + M.map(function(m){ return '<div><span>' + m[0].slice(5) + '/' + m[0].slice(0, 4) + '</span><i><u style="width:' + Math.max(0, Math.round(m[1] * 100 / mx)) + '%"></u></i><b>' + fmt(Math.round(m[1])) + '</b></div>'; }).join('') + '</div>';
+    if(M.length > 1) h += ccBars_(M);
     h += R.length ? R.map(function(r){ return '<div class="ccP' + (r.v < 0 ? ' bk' : '') + '"><div><b>' + ymdToDmy_(r.d) + '</b><small>' + (r.t === 'cheque' ? '🏦 ' : '💵 ') + escapeHtml(ccTxt_(r)) + '</small></div><span dir="ltr">' + fmtPrice_(r.v) + '</span></div>'; }).join('') : '<div class="empty">مفيش دفعات في الفترة دي</div>';
     const y = o.to.slice(0, 4);
     if(o.from !== y + '-01-01') h += '<button type="button" class="ghost" style="width:100%;" onclick="ccOneYear_()">📅 كل دفعات سنة ' + y + '</button>';
@@ -14206,12 +14226,14 @@
     const L = ccRows_(), t = ccSum_(L), inL = {}, f = cc_.from, to = cc_.to, rep = cc_.rep; L.forEach(function(r){ inL[r.c] = 1; });
     showLoading(true);
     ccCall_('rows', { from: f, to: to }).then(function(d){
-      const P = d.rows.filter(function(r){ return inL[r.c]; });
+      const P = d.rows.filter(function(r){ return inL[r.c]; }), M = ccMoTot_(L).reverse();
+      const MS = M.length < 2 ? [] : [{ name: 'بالشهر', cols: [['الكود', 11], ['العميل', 38], ['المندوب', 18]].concat(M.map(function(m){ return [ccMoNm_(m[0]), 14, XL_MONEY_]; }), [['الإجمالي', 16, XL_MONEY_]]),
+        rows: L.map(function(r){ return [r.c, r.n, r.r].concat(M.map(function(m){ return Number((r.m || {})[m[0]]) || 0; }), [ccTot_(r)]); }), total: ['', 'الإجمالي', ''].concat(M.map(function(m){ return m[1]; }), [t.cash + t.chq]) }];
       return xlExport_('تحصيلات العملاء' + (rep ? ' ' + rep : ''), 'تحصيلات العملاء' + (rep ? ' — ' + rep : ''), ccLbl_(f, to), [
         { name: 'العملاء', cols: [['م', 6], ['الكود', 11], ['العميل', 40], ['المندوب', 18], ['نقدي', 15, XL_MONEY_], ['شيكات', 15, XL_MONEY_], ['الإجمالي', 16, XL_MONEY_], ['عدد الدفعات', 12], ['آخر دفعة', 13]],
-          rows: L.map(function(r, i){ return [i + 1, r.c, r.n, r.r, r.cash, r.chq, ccTot_(r), r.k, r.last ? ymdToDmy_(r.last) : '']; }), total: ['', '', 'الإجمالي', '', t.cash, t.chq, t.cash + t.chq, t.k, ''] },
+          rows: L.map(function(r, i){ return [i + 1, r.c, r.n, r.r, r.cash, r.chq, ccTot_(r), r.k, r.last ? ymdToDmy_(r.last) : '']; }), total: ['', '', 'الإجمالي', '', t.cash, t.chq, t.cash + t.chq, t.k, ''] }].concat(MS, [
         { name: 'كل الدفعات', cols: [['التاريخ', 13], ['الكود', 11], ['العميل', 38], ['المندوب', 18], ['النوع', 10], ['البيان', 40], ['المبلغ', 16, XL_MONEY_]],
-          rows: P.map(function(r){ return [ymdToDmy_(r.d), r.c, r.n, r.r, r.t === 'cheque' ? 'شيك' : 'نقدي', ccTxt_(r), r.v]; }), total: ['', '', 'الإجمالي', '', '', '', Math.round(P.reduce(function(s, r){ return s + r.v; }, 0))] }]);
+          rows: P.map(function(r){ return [ymdToDmy_(r.d), r.c, r.n, r.r, r.t === 'cheque' ? 'شيك' : 'نقدي', ccTxt_(r), r.v]; }), total: ['', '', 'الإجمالي', '', '', '', Math.round(P.reduce(function(s, r){ return s + r.v; }, 0))] }]));
     }).catch(function(e){ showLoading(false); onError(e); });
   }
   function ccPdf_(one){
