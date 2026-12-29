@@ -3183,7 +3183,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.48.0';
+  const APP_VERSION_ = 'v1.49.0';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -12919,7 +12919,7 @@
     }catch(err){ showLoading(false); showMsg('ماقدرتش أعمل الملف: ' + ((err && err.message) || err), 'error'); }
   }
   // ================== 💵 تحصيلات العملاء (المدير): النقدي والشيكات المحصّلة لكل عميل من سيستم الشركة ==================
-  var cc_ = { d: null, per: 'm', ym: '', yr: '', first: '2026-01', from: '', to: '', rep: '', sec: '', q: '', sort: 'top', lim: 100, view: [], one: null, seq: 0 };
+  var cc_ = { d: null, mem: {}, who: '', per: 'm', ym: '', yr: '', first: '2026-01', from: '', to: '', rep: '', sec: '', q: '', sort: 'top', lim: 100, view: [], one: null, seq: 0 };
   const CC_PER_ = { m: '📅 بالشهر', y: '🗓 بالسنة', x: 'من يوم ليوم' };
   const CC_MO_ = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   const CC_SORT_ = { top: 'الأكتر تحصيل', last: 'آخر دفعة الأحدث', old: 'آخر دفعة الأقدم', name: 'الاسم' };
@@ -12953,17 +12953,42 @@
     if(!cc_.ym){ cc_.ym = pfNowYm_(); cc_.yr = cc_.ym.slice(0, 4); }
     ccLoad_();
   }
+  // آخر نسخة من كل فترة محفوظة على الموبايل: بتظهر فورًا، والجديد بينزل في الخلفية (آخر 5 فترات بس).
+  function ccKey_(){ return cc_.per === 'm' ? cc_.ym : cc_.per === 'y' ? cc_.yr : cc_.from + cc_.to; }
+  function ccStore_(){
+    const k = 'tf_cc_' + ((state.auth && state.auth.email) || '');
+    if(cc_.who !== k){ cc_.who = k; try{ cc_.mem = JSON.parse(localStorage.getItem(k) || 'null') || {}; }catch(e){ cc_.mem = {}; } }
+    return cc_.mem;
+  }
+  function ccKeep_(key, r){
+    const m = ccStore_(); m[key] = { t: Date.now(), d: r };
+    Object.keys(m).sort(function(a, b){ return m[b].t - m[a].t; }).slice(5).forEach(function(k){ delete m[k]; });
+    try{ localStorage.setItem(cc_.who, JSON.stringify(m)); }catch(e){}
+  }
   function ccLoad_(){
     const my = ++cc_.seq;
     if(cc_.per !== 'x'){ const r = ccRange_(cc_.per); cc_.from = r[0]; cc_.to = r[1]; }
-    cc_.d = null; cc_.lim = 100; ccRender_();
+    const key = ccKey_(), old = ccStore_()[key];
+    cc_.d = old ? old.d : null; cc_.lim = 100; ccRender_();
     return ccCall_('list', { from: cc_.from, to: cc_.to }).then(function(r){
+      const same = old && JSON.stringify(old.d) === JSON.stringify(r);
+      ccKeep_(key, r);
       if(my !== cc_.seq || document.getElementById('dlOverlay').hidden || dl_.stack.length) return;
-      cc_.d = r; if(r.first) cc_.first = String(r.first).slice(0, 7); ccRender_();
+      if(r.first) cc_.first = String(r.first).slice(0, 7);
+      if(!same){ cc_.d = r; if(old && document.activeElement && document.activeElement.id === 'ccQ') ccList_(); else ccRender_(); }
+      if(cc_.per === 'm') ccWarm_(cc_.ym.slice(0, 4));
     }).catch(function(e){
       const b = document.getElementById('ccList');
-      if(my === cc_.seq && b) b.innerHTML = '<div class="aiStatus err">' + escapeHtml(e.message) + '</div><button type="button" class="ghost" style="width:100%;" onclick="ccLoad_()">جرّب تاني</button>';
+      if(my !== cc_.seq || !b || dl_.stack.length) return;
+      if(old){ toast_('⚠️ ' + e.message + ' — ظاهر آخر نسخة'); return; }
+      b.innerHTML = '<div class="aiStatus err">' + escapeHtml(e.message) + '</div><button type="button" class="ghost" style="width:100%;" onclick="ccLoad_()">جرّب تاني</button>';
     });
+  }
+  // بعد ما الشهر يظهر، بنجهّز السنة في الخلفية عشان تفتح على طول
+  function ccWarm_(yr){
+    if(ccStore_()[yr]) return;
+    const n = ymd_(new Date()), to = n < yr + '-12-31' ? n : yr + '-12-31';
+    ccCall_('list', { from: yr + '-01-01', to: to }).then(function(r){ if(!ccStore_()[yr]) ccKeep_(yr, r); }).catch(function(){});
   }
   function ccPer_(k){ cc_.per = k; if(k === 'x') ccRender_(); else ccLoad_(); }
   function ccDates_(){

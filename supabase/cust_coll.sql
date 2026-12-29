@@ -1,9 +1,10 @@
 -- 💵 تحصيلات العملاء (للمشرفين، قراءة بس): النقدي والشيكات المحصّلة من سيستم الشركة لكل عميل.
+-- لازم تفضل volatile: auth_user بتمسح من auth_fail، ولو stable الـ API بيشغّلها read-only وتقع.
 -- list: مجموع كل عميل في الفترة، ومقسّم بالشهر (m) • rows: كل الدفعات في الفترة (لعميل واحد لو acct موجود، أو للكل عشان الإكسل).
 -- «رد دفعة» بينزل في ملف الشركة بمبلغ موجب وقيمته في عمود «مدين»، فبيتحسب هنا بالسالب.
 -- نفس أقسام «مبيعات العملاء» (جملة وخاص)، واللي مالوش قسم بيظهر بس لو متسجل عميل في التطبيق.
 create or replace function public.cust_coll(auth jsonb, act text, args jsonb default '{}'::jsonb)
-returns jsonb language plpgsql stable security definer set search_path to 'public' as $function$
+returns jsonb language plpgsql security definer set search_path to 'public' as $function$
 #variable_conflict use_column
 declare
   u    jsonb := auth_user(auth);
@@ -32,14 +33,17 @@ begin
      where q."تاريخ التحصيل" between d1 and d2 and (k = '' or btrim(q."حساب العميل") = k)
   ), ac as (
     select a, max(nm) nm, max(nullif(rep, '')) qrep from ev group by a
+  ), vs as materialized (select a, sec from erp.v_acct_sec
+  ), vr as materialized (select a, rep from erp.v_acct_rep
+  ), cu as materialized (
+    select distinct on (z.k) z.k, z.rep from (select btrim(code) k, rep, 0 p, id from customers union all select btrim(system_code), rep, 1, id from customers where coalesce(btrim(system_code), '') <> '') z order by z.k, z.p, z.id
   ), i as materialized (
     select ac.a, ac.nm, s.sec, erp.app_rep(coalesce(nullif(r.rep, ''), ac.qrep, c.rep)) rep
-      from ac left join erp.v_acct_sec s on s.a = ac.a left join erp.v_acct_rep r on r.a = ac.a
-      left join lateral (select c.rep from customers c where btrim(c.code) = ac.a or btrim(c.system_code) = ac.a order by (btrim(c.code) = ac.a) desc, c.id limit 1) c on true
+      from ac left join vs s on s.a = ac.a left join vr r on r.a = ac.a left join cu c on c.k = ac.a
      where s.sec in ('جملة', 'خاص') or (s.sec is null and c.rep is not null)
   ), ok as (
     select * from i where not erp.is_wh(coalesce(rep, '')) and in_scope(sc, rep)
-  ), mm as (
+  ), mm as materialized (
     select a, jsonb_object_agg(ym, v) m from (select a, to_char(d, 'YYYY-MM') ym, round(sum(v)) v from ev group by 1, 2) z group by a
   )
   select case when act = 'list' then
@@ -47,8 +51,8 @@ begin
          select sum(ev.v) v, jsonb_build_object('c', ok.a, 'n', ok.nm, 'r', coalesce(ok.rep, ''), 's', coalesce(ok.sec, 'أخرى'),
                   'cash', round(coalesce(sum(ev.v) filter (where t = 'cash'), 0)), 'chq', round(coalesce(sum(ev.v) filter (where t = 'cheque'), 0)),
                   'k', count(*) filter (where ev.v > 0), 'back', round(-coalesce(sum(ev.v) filter (where ev.v < 0), 0)), 'last', max(d) filter (where ev.v > 0),
-                  'm', (select mm.m from mm where mm.a = ok.a)) j
-           from ev join ok on ok.a = ev.a group by ok.a, ok.nm, ok.rep, ok.sec) x)
+                  'm', mm.m) j
+           from ev join ok on ok.a = ev.a join mm on mm.a = ok.a group by ok.a, ok.nm, ok.rep, ok.sec, mm.m) x)
     else
       (select coalesce(jsonb_agg(jsonb_build_object('c', ok.a, 'n', ok.nm, 'r', coalesce(ok.rep, ''), 's', coalesce(ok.sec, 'أخرى'), 'd', ev.d, 't', ev.t, 'v', round(ev.v, 2), 'x', ev.note, 'due', ev.due) order by ev.d desc, ok.a), '[]')
          from ev join ok on ok.a = ev.a)
