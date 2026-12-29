@@ -1765,6 +1765,12 @@
   .cpD{background:#fff; border:1px solid var(--oline); border-top:none; border-radius:0 0 12px 12px; padding:6px 12px 10px; margin-bottom:6px;}
   .cpL{display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-bottom:1px solid var(--oline);} .cpL > div{min-width:0;} .cpL b{display:block; font-size:13.5px; color:var(--o3);} .cpL small{color:var(--omut); font-size:12px;} .cpL > span{font-family:var(--fTitle); font-size:15px; color:var(--o3); white-space:nowrap;}
   .cpL em{display:block; font-style:normal; margin-top:4px; padding:4px 9px; border-radius:8px; background:#fbeecb; color:#7a5608; font-size:12px; font-weight:800;}
+  .gdC{background:#fff; border:1px solid var(--oline); border-radius:12px; padding:10px 12px; margin-top:10px;} .gdC > .ghost{width:100%; margin-top:8px;}
+  .gdO{display:block; width:100%; background:none; border:none; padding:0; text-align:right; font-family:inherit; cursor:pointer;} .gdO b{display:block; color:var(--o3); font-size:16px;} .gdO small{display:block; color:var(--omut); font-size:12.5px; margin-top:3px;}
+  .gdF label{font-size:13px; font-weight:700; color:var(--omut);} .gdF label > input[type=text]{margin:4px 0 10px; width:100%;} .gdT{display:grid; grid-template-columns:1fr 1fr 44px; gap:8px; margin-bottom:8px;} .gdT input{margin:0; min-width:0; width:100%;} .gdT button{margin:0; padding:0;}
+  .gdF .gdCk{display:flex; gap:10px; align-items:flex-start; margin:8px 0; line-height:1.6;} .gdCk input{width:22px; height:22px; flex:none; margin:0;}
+  .csaRow .gdG2{grid-column:2 / -1; display:flex; flex-wrap:wrap; gap:4px;} .gdG2 .cpT{margin-top:2px;} .cpT.gdW{background:#e9eef2; color:#2c4358;} .cpT.gdX{background:#f8e3dd; color:#93341f;}
+  .plPage .plCcR.gold{grid-template-columns:34px 1fr 92px 100px 100px 84px 150px;}
   .plPage .plCcR.inv{grid-template-columns:92px 1fr 104px 190px 76px 104px;}
   .plPage .plCcR > div{padding:8px 7px; border-left:1px solid #cfd8e3; text-align:center;} .plPage .plCcR > div:last-child{border-left:none;} .plPage .plCcR > div:nth-child(2){text-align:right;}
   .plPage .plCcR.h{background:#0f2747; color:#fff; font-weight:800;} .plPage .plCcR.alt{background:#f7f9fc;} .plPage .plCcR.tot{background:#fdf1c8; font-weight:900;}
@@ -2001,6 +2007,7 @@
         <button type="button" class="toolBtn" onclick="openMyWallet_()"><span class="tIc t3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18"/></svg></span>حافظتي</button>
         <button type="button" class="toolBtn" onclick="openMyCust_()"><span class="tIc t6"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.5"/><path d="M5 20c1.2-3.6 3.8-5.5 7-5.5s5.8 1.9 7 5.5"/><path d="M12 14.5l-1.2 2.5L12 20l1.2-3z"/></svg></span>عملائي (طلبية/تحصيل)</button>
         <button type="button" class="toolBtn" onclick="openCustColl_()"><span class="tIc t3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="11" rx="2"/><circle cx="12" cy="9.5" r="2.2"/><path d="M5 19h14"/></svg></span>تحصيلات العملاء</button>
+        <button type="button" class="toolBtn" onclick="openGold_()"><span class="tIc t3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.5 7 21l5-2.6L17 21l-1.5-7.5"/></svg></span>عروض الذهب</button>
         <button type="button" class="toolBtn" onclick="openProspects_()"><span class="tIc t3"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20c0-3.6 2.9-6 6.5-6 1.2 0 2.3 .3 3.2 .8M18 14v6M15 17h6"/></svg></span>جداد لسه ما اشتغلوش</button>
         <button type="button" class="toolBtn" onclick="openCustPlan_()"><span class="tIc t1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/></svg></span>العملاء ومواعيد الزيارة</button>
         <button type="button" class="toolBtn" onclick="openRepVisits_()"><span class="tIc t1"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/></svg></span>تقرير مندوب</button>
@@ -3190,7 +3197,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.53.0';
+  const APP_VERSION_ = 'v1.54.0';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -10338,7 +10345,7 @@
   // بننقل نفس الأزرار (بنفس الوظايف والعدّادات) لـ 5 تابات — أي زرار مش متوزّع بيروح في «المزيد» عشان مايضيعش
   const ADM_TABS2_ = [
     ['today', '🏠', 'النهارده', ["openLoadsAdmin_()", "openCustAccList_()", "openScreen('report')"]],
-    ['money', '💰', 'الفلوس', ["openPerf_()", "openCustColl_()", "openOverdues_()", "openBalances_()", "openCheques_()", "openScreen('wallet')", "openMyWallet_()", "openMyCust_()"]],
+    ['money', '💰', 'الفلوس', ["openPerf_()", "openCustColl_()", "openGold_()", "openOverdues_()", "openBalances_()", "openCheques_()", "openScreen('wallet')", "openMyWallet_()", "openMyCust_()"]],
     ['cust', '👥', 'العملاء', ["openCustPlan_()", "openProspects_()", "openCustSalesAll_()", "openPlist_()", "openSprice_()", "openSpecialReq_()", "openLastPrice_()", "openInvSearch_()", "openScreen('unvisited')"]],
     ['reps', '🧭', 'المناديب', ["openScreen('live')", "openRepVisits_()", "openLoss_()", "openScreen('map')", "openOrdersAccess_()"]],
     ['more', '☰', 'المزيد', ["openStock_()", "openScreen('items')", "openScreen('export')", "openAdminData_()", "openScreen('admin')", "openUsage_(1)", "openScreen('profile')", "handleLogout()"]]
@@ -10347,7 +10354,7 @@
   // الأزرار الأصلية بتفضل في الصفحة (مخفية) عشان العدّادات والصلاحيات تفضل شغالة زي ما هي،
   // والشكل الجديد بيقرا منها وبيدوس عليها.
   const HUB_GROUPS_ = [
-    ['money', 'الفلوس', ["openPerf_()", "openCustColl_()", "openOverdues_()", "openBalances_()", "openCashflow_()", "openCheques_()", "openScreen('wallet')", "openMyWallet_()", "openMyCust_()"]],
+    ['money', 'الفلوس', ["openPerf_()", "openCustColl_()", "openGold_()", "openOverdues_()", "openBalances_()", "openCashflow_()", "openCheques_()", "openScreen('wallet')", "openMyWallet_()", "openMyCust_()"]],
     ['cust', 'العملاء', ["openCustPlan_()", "openProspects_()", "openCustSalesAll_()", "openPlist_()", "openInvSearch_()", "openLastPrice_()", "openSprice_()", "openSpecialReq_()", "openCustAccList_()", "openScreen('unvisited')"]],
     ['reps', 'المناديب', ["openLoadsAdmin_()", "openScreen('report')", "openScreen('live')", "openRepVisits_()", "openScreen('map')", "openBook_()", "openLoss_()", "openOrdersAccess_()"]],
     ['admin', 'الإدارة', ["openStock_()", "openScreen('items')", "openScreen('export')", "openScreen('admin')", "openAdminData_()", "openUsage_(1)", "openScreen('profile')", "handleLogout()"]]
@@ -12926,6 +12933,224 @@
       await shareOrDownload_(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), String(file).replace(/[\\\/:*?"<>|]/g, ' ') + ' ' + ymd_(new Date()) + '.xlsx', 'share');
     }catch(err){ showLoading(false); showMsg('ماقدرتش أعمل الملف: ' + ((err && err.message) || err), 'error'); }
   }
+  // ================== 🥇 عروض الذهب (المدير): شرايح ومدد لكل عرض، ومين استحق ==================
+  var gd_ = { L: null, o: null, d: null, f: 'all', rep: '', q: '', rows: [], one: null, form: null, seq: 0 };
+  function gdCall_(act, args){
+    return fetch(SB_RPC_URL.replace(/\/api$/, '/gold_offer'), { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_PUBLIC_KEY }, body: JSON.stringify({ auth: state.auth, act: act, args: args || {} }) })
+      .then(function(r){ return r.json(); }, function(){ throw new Error('تعذر الاتصال بالسيرفر'); })
+      .then(function(d){ if(d && d.ok === true) return d.result; throw new Error((d && (d.error || d.message)) || 'حصل خطأ'); });
+  }
+  function gdErr_(e, again){ return '<div class="aiStatus err">' + escapeHtml(e.message) + '</div><button type="button" class="ghost" style="width:100%;" onclick="' + again + '">جرّب تاني</button>'; }
+  function openGold_(){
+    dl_.stack = []; dlBackBtn_();
+    dlOpen_('🥇 عروض الذهب', 'مين استحق ومين قرّب ميعاده');
+    const b = document.getElementById('dlBody'), my = ++gd_.seq;
+    b.innerHTML = '<div class="aiStatus" id="gdBox">جاري التحميل...</div>';
+    const here = function(){ return my === gd_.seq && document.getElementById('gdBox') && !dl_.stack.length; };
+    gdCall_('list').then(function(r){ if(!here()) return; gd_.L = r; gdList_(); }).catch(function(e){ if(here()) b.innerHTML = '<div id="gdBox">' + gdErr_(e, 'openGold_()') + '</div>'; });
+  }
+  function gdTiers_(o){ return o.tiers.map(function(t){ return fmt(t.v) + ' = ' + t.g; }).join(' • '); }
+  function gdList_(){
+    const R = gd_.L.rows, n = gd_.L.today;
+    let h = '<div id="gdBox">' + (gd_.L.edit ? '<button type="button" class="aGo wide" onclick="gdForm_(-1)">＋ عرض جديد</button>' : '');
+    h += R.length ? R.map(function(o, i){
+      const st = n < o.d1 ? 'لسه ما بدأش' : n <= o.d2 ? 'شغّال' : 'البيع خلص';
+      return '<div class="gdC"><button type="button" class="gdO" onclick="gdOpen_(' + i + ')"><b>🥇 ' + escapeHtml(o.name) + '</b><span class="cpT">' + st + '</span><small>فواتير من ' + ymdToDmy_(o.d1) + ' لـ ' + ymdToDmy_(o.d2) + '</small><small>السداد ' + o.days + ' يوم • الأفران ' + o.ov + ' يوم</small><small>' + escapeHtml(gdTiers_(o)) + '</small></button>' +
+        (gd_.L.edit ? '<button type="button" class="ghost" onclick="gdForm_(' + i + ')">✏️ تعديل</button>' : '') + '</div>';
+    }).join('') : '<div class="empty" style="margin-top:12px;">لسه مفيش عروض' + (gd_.L.edit ? '. اكتب أول عرض من الزرار اللي فوق' : '') + '</div>';
+    document.getElementById('dlBody').innerHTML = h + '</div>';
+  }
+  // ---------- إضافة / تعديل عرض ----------
+  function gdForm_(i){
+    const o = i < 0 ? { name: '', d1: '', d2: '', days: 45, ov: 60, ovg: false, rep: true, tiers: [{ v: '', g: 'جنيه ذهب' }, { v: '', g: 'نصف جنيه' }, { v: '', g: 'ربع جنيه' }] } : JSON.parse(JSON.stringify(gd_.L.rows[i]));
+    gd_.form = o;
+    dlEnter_(i < 0 ? '＋ عرض ذهب جديد' : '✏️ تعديل العرض', o.name);
+    gdFormDraw_();
+  }
+  function gdFormDraw_(){
+    const o = gd_.form, e = escapeHtml;
+    document.getElementById('dlBody').innerHTML = '<div class="gdF" id="gdForm"><label>اسم العرض<input type="text" id="gdName" maxlength="80" value="' + e(o.name) + '" placeholder="مثلاً: عرض الشتاء"></label>' +
+      '<div class="ccDt"><label>الفواتير من<input type="date" id="gdD1" value="' + e(o.d1 || '') + '"></label><label>لـ<input type="date" id="gdD2" value="' + e(o.d2 || '') + '"></label></div>' +
+      '<div class="ccDt"><label>مدة السداد (يوم)<input type="text" inputmode="numeric" id="gdDays" dir="ltr" value="' + e(String(o.days)) + '"></label><label>مدة الأفران (يوم)<input type="text" inputmode="numeric" id="gdOv" dir="ltr" value="' + e(String(o.ov)) + '"></label></div>' +
+      '<div class="sectionLabel" style="margin:6px 0;">الشرايح: المبلغ والهدية</div>' +
+      o.tiers.map(function(t, i){ return '<div class="gdT"><input type="text" inputmode="numeric" dir="ltr" class="gdV" aria-label="المبلغ" placeholder="المبلغ" value="' + e(t.v === '' ? '' : fmt(t.v)) + '"><input type="text" class="gdG" aria-label="الهدية" maxlength="40" placeholder="الهدية" value="' + e(t.g) + '"><button type="button" class="ghost" aria-label="امسح الشريحة" onclick="gdTier_(' + i + ')">✕</button></div>'; }).join('') +
+      '<button type="button" class="ghost" style="width:100%; margin-bottom:10px;" onclick="gdTier_(-1)">＋ شريحة</button>' +
+      '<label class="gdCk"><input type="checkbox" id="gdRep"' + (o.rep ? ' checked' : '') + '><span>الشرايح تتجمّع: لو المبلغ عدّى الشريحة، الباقي ياخد عليه الشريحة اللي تناسبه</span></label>' +
+      '<label class="gdCk"><input type="checkbox" id="gdOvg"' + (o.ovg ? ' checked' : '') + '><span>الأفران كمان تتحسب في مبلغ الذهب</span></label>' +
+      '<div class="note" style="margin:8px 0;">السخان المسطح بيتحسب مع باقي الأصناف، مش مع الأفران.</div>' +
+      '<button type="button" class="primary" style="width:100%;" id="gdSave" onclick="gdSave_()">حفظ العرض</button>' + (o.id ? '<button type="button" class="ghost" style="width:100%; margin-top:8px;" onclick="gdDel_()">🗑 امسح العرض</button>' : '') + '</div>';
+  }
+  function gdRead_(){
+    const v = function(id){ return document.getElementById(id).value.trim(); }, num = function(s){ s = normalizeDigits(s).replace(/[^\d.]/g, ''); return s === '' ? '' : Number(s); }, o = gd_.form, V = document.querySelectorAll('#gdForm .gdV'), G = document.querySelectorAll('#gdForm .gdG');
+    o.name = v('gdName'); o.d1 = v('gdD1'); o.d2 = v('gdD2'); o.days = num(v('gdDays')); o.ov = num(v('gdOv')); o.rep = document.getElementById('gdRep').checked; o.ovg = document.getElementById('gdOvg').checked;
+    o.tiers = Array.prototype.map.call(V, function(x, i){ return { v: num(x.value), g: G[i].value.trim() }; });
+    return o;
+  }
+  function gdTier_(i){ const o = gdRead_(); if(i < 0) o.tiers.push({ v: '', g: '' }); else o.tiers.splice(i, 1); gdFormDraw_(); }
+  function gdSave_(){
+    const o = gdRead_(), T = o.tiers.filter(function(t){ return t.v || t.g; });
+    if(!o.name) return showMsg('اكتب اسم العرض', 'error');
+    if(!o.d1 || !o.d2) return showMsg('اختار تاريخ بداية ونهاية العرض', 'error');
+    if(o.d2 < o.d1) return showMsg('تاريخ البداية بعد النهاية', 'error');
+    if(!(o.days >= 1 && o.days <= 365 && o.ov >= 1 && o.ov <= 365) || o.days % 1 || o.ov % 1) return showMsg('المدة لازم تكون من 1 لـ 365 يوم', 'error');
+    if(!T.length || T.some(function(t){ return !(t.v > 0) || !t.g; })) return showMsg('كل شريحة لازم يكون ليها مبلغ وهدية', 'error');
+    const b = document.getElementById('gdSave'); b.disabled = true; b.textContent = 'جاري الحفظ...';
+    gdCall_('save', { id: o.id ? String(o.id) : '', name: o.name, d1: o.d1, d2: o.d2, days: o.days, ov: o.ov, ovg: o.ovg, rep: o.rep, tiers: T })
+      .then(function(){ toast_('✅ العرض اتحفظ'); openGold_(); })
+      .catch(function(e){ b.disabled = false; b.textContent = 'حفظ العرض'; showMsg(e.message, 'error'); });
+  }
+  function gdDel_(){
+    if(!confirm('هتمسح عرض «' + gd_.form.name + '»؟ الفواتير والتحصيلات مش هتتأثر.')) return;
+    gdCall_('del', { id: String(gd_.form.id) }).then(function(){ toast_('العرض اتمسح'); openGold_(); }).catch(function(e){ showMsg(e.message, 'error'); });
+  }
+  // ---------- التقرير ----------
+  function gdOpen_(i){
+    const o = gd_.o = gd_.L.rows[i];
+    gd_.d = null; gd_.f = 'all'; gd_.rep = ''; gd_.q = '';
+    dlEnter_('🥇 ' + o.name, 'فواتير ' + ymdToDmy_(o.d1) + ' — ' + ymdToDmy_(o.d2));
+    gdLoad_();
+  }
+  function gdLoad_(){
+    const o = gd_.o, b = document.getElementById('dlBody'), my = ++gd_.seq;
+    b.innerHTML = '<div class="aiStatus" id="gdRepBox">جاري الحساب...</div>';
+    const here = function(){ return my === gd_.seq && document.getElementById('gdRepBox'); };
+    gdCall_('report', { id: String(o.id) }).then(function(r){ if(!here()) return; gd_.d = r; gd_.rows = r.rows.map(gdCust_); gdRender_(); })
+      .catch(function(e){ if(here()) b.innerHTML = '<div id="gdRepBox">' + gdErr_(e, 'gdLoad_()') + '</div>'; });
+  }
+  // هدايا المبلغ: من أكبر شريحة، ولو الشرايح بتتجمّع نكمّل بالباقي
+  function gdGold_(v){
+    const o = gd_.o, T = o.tiers.slice().sort(function(a, b){ return b.v - a.v; }), out = [];
+    v += 0.5;
+    for(let i = 0; i < T.length; i++){
+      if(v < T[i].v) continue;
+      if(!o.rep) return [[T[i].g, 1]];
+      const k = Math.floor(v / T[i].v); out.push([T[i].g, k]); v -= k * T[i].v;
+    }
+    return out;
+  }
+  function gdTxt_(G){ return G.map(function(g){ return (g[1] > 1 ? g[1] + ' × ' : '') + g[0]; }).join(' + '); }
+  function gdIn_(p){ return p.t === 'r' || gd_.o.ovg; }
+  function gdLeft_(p){ return Math.max(0, p.v - p.ret - p.s - p.p); }
+  function gdCust_(r){
+    const n = gd_.d ? gd_.d.today : ymd_(new Date()), x = { c: r.c, n: r.n || r.c, r: r.r, p: r.p, x: r.x || null, buy: 0, s: 0, pend: 0, left: 0, lost: 0, dl: '', dlv: 0 };
+    r.p.forEach(function(p){
+      if(!gdIn_(p)) return;
+      const l = gdLeft_(p);
+      x.buy += p.v - p.ret; x.s += p.s; x.pend += p.p;
+      if(l < 1) return;
+      if(p.dl < n){ x.lost += l; return; }
+      x.left += l;
+      if(!x.dl || p.dl < x.dl){ x.dl = p.dl; x.dlv = l; } else if(p.dl === x.dl) x.dlv += l;
+    });
+    x.g = gdGold_(x.s); x.gt = gdTxt_(x.g); x.max = gdTxt_(gdGold_(x.s + x.pend + x.left));
+    x.days = x.dl ? cpDaysTo_(n, x.dl) : null;
+    return x;
+  }
+  function cpDaysTo_(a, b){ return Math.round((new Date(b) - new Date(a)) / 86400000); }
+  function gdMatch_(x, f){ return f === 'all' || (f === 'won' ? x.g.length > 0 : f === 'soon' ? x.days != null && x.days <= 10 : f === 'more' ? !!x.max && x.max !== x.gt : x.lost >= 1); }
+  function gdView_(){
+    const q = normAr_(normalizeDigits(gd_.q || '')).trim();
+    return gd_.rows.filter(function(x){ return gdMatch_(x, gd_.f) && (!gd_.rep || (x.r || 'من غير مندوب') === gd_.rep) && (!q || normAr_(x.n).indexOf(q) !== -1 || x.c.indexOf(q) !== -1); })
+      .sort(gd_.f === 'soon' ? function(a, b){ return a.days - b.days || b.dlv - a.dlv; } : function(a, b){ return b.s - a.s || b.buy - a.buy; });
+  }
+  function gdSet_(k, v){ gd_[k] = v; gdRender_(); }
+  function gdTot_(L){
+    const m = {}; L.forEach(function(x){ x.g.forEach(function(g){ m[g[0]] = (m[g[0]] || 0) + g[1]; }); });
+    return gd_.o.tiers.filter(function(t){ return m[t.g]; }).map(function(t){ return m[t.g] + ' × ' + t.g; }).join(' + ');
+  }
+  function gdRender_(){
+    const F = [['all', 'الكل'], ['won', '🥇 استحقوا'], ['soon', '⏳ ميعادهم خلال 10 أيام'], ['more', 'ممكن ياخدوا أكتر'], ['lost', '❌ فاتهم ميعاد']], reps = {};
+    gd_.rows.forEach(function(x){ reps[x.r || 'من غير مندوب'] = 1; });
+    let h = '<div id="gdRepBox"><div class="pfMonths" id="gdF">' + F.map(function(f){ const n = gd_.rows.filter(function(x){ return gdMatch_(x, f[0]); }).length; return !n && f[0] !== 'all' && gd_.f !== f[0] ? '' : '<button type="button" class="' + (gd_.f === f[0] ? 'on' : '') + '" onclick="gdSet_(\'f\', \'' + f[0] + '\')">' + f[1] + ' (' + n + ')</button>'; }).join('') + '</div>' +
+      '<select id="gdRepS" aria-label="المندوب" onchange="gdSet_(\'rep\', this.value)" style="margin:0 0 8px;"><option value="">كل المناديب</option>' + Object.keys(reps).sort().map(function(k){ return '<option' + (gd_.rep === k ? ' selected' : '') + '>' + escapeHtml(k) + '</option>'; }).join('') + '</select>' +
+      '<input type="search" id="gdQ" placeholder="🔎 اسم العميل أو الكود..." value="' + escapeHtml(gd_.q) + '" oninput="this.setAttribute(\'value\', this.value); gd_.q=this.value; gdRows_()" style="margin:0 0 10px;"><div id="gdList"></div></div>';
+    document.getElementById('dlBody').innerHTML = h;
+    const on = document.querySelector('#gdF .on'); if(on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+    gdRows_();
+  }
+  function gdRows_(){
+    const L = gd_.view = gdView_(), sum = function(k){ return L.reduce(function(t, x){ return t + x[k]; }, 0); }, box = document.getElementById('gdList');
+    if(!L.length){ box.innerHTML = '<div class="empty">مفيش عملا هنا</div>'; return; }
+    box.innerHTML = '<div class="pfHero"><span>الذهب المستحق لحد دلوقتي</span><b style="direction:rtl; font-size:22px;">' + escapeHtml(gdTot_(L) || 'لسه مفيش') + '</b></div>' +
+      '<div class="pfTiles"><div><span>مدفوع في ميعاده</span><b>' + fmt(Math.round(sum('s'))) + '</b></div><div class="gold"><span>لسه في ميعاده</span><b>' + fmt(Math.round(sum('left'))) + '</b></div></div>' +
+      '<div class="pfYtd">فاته الميعاد <b>' + fmt(Math.round(sum('lost'))) + '</b> ج' + (sum('pend') >= 1 ? ' • شيكات لسه ما اتحصّلتش <b>' + fmt(Math.round(sum('pend'))) + '</b> ج' : '') + '</div>' +
+      L.map(function(x, i){
+        return '<button type="button" class="csaRow gdR" onclick="gdOne_(' + i + ')"><span class="rk">' + (i + 1) + '</span><b>' + escapeHtml(x.n) + '</b><span class="amt">' + fmt(Math.round(x.s)) + '</span><small>' + escapeHtml(x.c) + (x.r && !gd_.rep ? ' • ' + escapeHtml(x.r) : '') + ' • اشترى ' + fmt(Math.round(x.buy)) + '</small><small class="ccT">مدفوع في ميعاده</small><span class="gdG2">' + gdTags_(x) + '</span></button>';
+      }).join('') +
+      '<div class="ccAct"><button type="button" class="primary" onclick="gdPdf_()">📄 PDF</button><button type="button" class="copyBtn" onclick="gdXl_()">📥 إكسل</button></div>' + gdNote_();
+  }
+  function gdTags_(x){
+    let h = x.g.length ? '<span class="cpT">🥇 ' + escapeHtml(x.gt) + '</span>' : '';
+    if(x.dl) h += '<span class="cpT gdW">⏳ ' + (x.days ? 'فاضل ' + x.days + ' يوم' : 'آخر يوم النهارده') + ' على ' + fmt(Math.round(x.dlv)) + '</span>';
+    if(x.max && x.max !== x.gt) h += '<span class="cpT gdW">لو كمّل: ' + escapeHtml(x.max) + '</span>';
+    if(x.x) h += '<span class="cpT gdW">⏰ مدة خاصة ' + x.x.days + ' يوم</span>';
+    if(x.lost >= 1) h += '<span class="cpT gdX">❌ فاته ' + fmt(Math.round(x.lost)) + '</span>';
+    return h;
+  }
+  function gdNote_(){ return '<div class="note" style="margin-top:10px;">⚠️ <b>محسوبة</b>: الدفعة بتسدّد القديم الأول، وجوه العرض اللي ميعاده أقرب. الشيك بتاريخ استحقاقه، والمرتجع بينقص من مبلغ العرض. ' + (gd_.o.ovg ? 'الأفران داخلة في مبلغ الذهب.' : 'الأفران مش داخلة في مبلغ الذهب.') + ' راجع الحسابات قبل تسليم الذهب.</div>' + syncFoot_(['journal', 'cash', 'cheque_coll', 'balances']); }
+  // مدة سداد خاصة لعميل في العرض ده (بإيد صاحب الحساب)
+  function gdExtra_(x){
+    const o = gd_.o, t = x.x;
+    let h = t ? '<div class="note" style="margin:0 0 8px;">⏰ <b>مدة خاصة:</b> ' + t.days + ' يوم، والأفران ' + t.ov + ' يوم' + (t.note ? ' — ' + escapeHtml(t.note) : '') + '<br>العرض الأصلي: ' + o.days + ' والأفران ' + o.ov + '</div>' : '';
+    if(!gd_.L.edit) return h;
+    return h + '<button type="button" class="ghost" id="gdXb" style="width:100%; margin-bottom:8px;" onclick="gdExTog_()">⏰ ' + (t ? 'عدّل المدة الخاصة' : 'ادّيه وقت أكبر في السداد') + '</button>' +
+      '<div class="gdC gdF" id="gdX" hidden style="margin:0 0 10px;"><div class="ccDt"><label>مدة السداد (يوم)<input type="text" inputmode="numeric" dir="ltr" id="gdXd" value="' + (t ? t.days : o.days) + '"></label><label>مدة الأفران (يوم)<input type="text" inputmode="numeric" dir="ltr" id="gdXo" value="' + (t ? t.ov : o.ov) + '"></label></div>' +
+      '<label>السبب (اختياري)<input type="text" id="gdXn" maxlength="120" value="' + escapeHtml(t ? t.note : '') + '" placeholder="مثلاً: اتفاق معاه"></label>' +
+      '<button type="button" class="primary" id="gdXs" style="width:100%;" onclick="gdExSave_(false)">حفظ المدة</button>' + (t ? '<button type="button" class="ghost" onclick="gdExSave_(true)">رجّعه لمدة العرض العادية</button>' : '') + '</div>';
+  }
+  function gdExTog_(){ const e = document.getElementById('gdX'); e.hidden = !e.hidden; }
+  function gdExSave_(clear){
+    const x = gd_.one, o = gd_.o, num = function(id){ return Number(normalizeDigits(document.getElementById(id).value).replace(/[^\d]/g, '')); }, d = num('gdXd'), v = num('gdXo'), b = document.getElementById('gdXs');
+    if(!clear && !(d >= 1 && d <= 365 && v >= 1 && v <= 365)) return showMsg('المدة لازم تكون من 1 لـ 365 يوم', 'error');
+    b.disabled = true; b.textContent = 'جاري الحفظ...';
+    gdCall_('extra', clear ? { id: String(o.id), acct: x.c, clear: true } : { id: String(o.id), acct: x.c, days: d, ov: v, note: document.getElementById('gdXn').value.trim() })
+      .then(function(){ return gdCall_('report', { id: String(o.id) }); })
+      .then(function(r){
+        toast_(clear ? 'رجع لمدة العرض العادية' : '✅ المدة الخاصة اتحفظت');
+        if(gd_.one !== x || !document.getElementById('gdXs')) return;
+        gd_.d = r; gd_.rows = r.rows.map(gdCust_);
+        // التقرير اللي تحت الشاشة دي بيتحدّث كمان، عشان الرجوع يبقى بالأرقام الجديدة
+        const top = dl_.stack[dl_.stack.length - 1];
+        gdRender_(); if(top) top.html = document.getElementById('dlBody').innerHTML;
+        gd_.one = gd_.rows.filter(function(z){ return z.c === x.c; })[0] || x; gdOneDraw_();
+      }).catch(function(e){ if(document.body.contains(b)){ b.disabled = false; b.textContent = 'حفظ المدة'; } showMsg(e.message, 'error'); });
+  }
+  function gdOne_(i){
+    const x = gd_.one = gd_.view[i];
+    dlEnter_(x.n, [x.c, x.r].filter(Boolean).join(' • '));
+    gdOneDraw_();
+  }
+  function gdOneDraw_(){
+    const x = gd_.one, n = gd_.d.today;
+    document.getElementById('dlBody').innerHTML = '<div class="pfHero"><span>المستحق لحد دلوقتي</span><b style="direction:rtl; font-size:22px;">' + escapeHtml(x.gt || 'لسه ما وصلش لشريحة') + '</b></div>' +
+      '<div class="pfTiles"><div><span>اشترى (بعد المرتجع)</span><b>' + fmt(Math.round(x.buy)) + '</b></div><div class="gold"><span>مدفوع في ميعاده</span><b>' + fmt(Math.round(x.s)) + '</b></div></div>' +
+      (x.max && x.max !== x.gt ? '<div class="pfYtd">لو كمّل الباقي في ميعاده ياخد: <b>' + escapeHtml(x.max) + '</b></div>' : '') + gdExtra_(x) +
+      x.p.map(function(p){
+        const l = gdLeft_(p), late = p.dl < n, nv = p.v - p.ret;
+        const st = nv < 1 ? ['paid', 'رجعت كلها'] : l + p.p < 1 ? ['paid', '✅ اتدفعت في ميعادها'] : l < 1 ? ['cheque', '🏦 عليها شيك ' + fmt(Math.round(p.p)) + ' في ميعاده'] : late ? ['open', '❌ فات الميعاد على ' + fmt(Math.round(l))] : ['cheque', '⏳ مطلوب ' + fmt(Math.round(l)) + ' قبل ' + ymdToDmy_(p.dl)];
+        return '<div class="ccP cpR ' + st[0] + '"><div><b>' + escapeHtml(p.f) + ' — ' + (p.t === 'o' ? 'أفران' : 'باقي الأصناف') + '</b><small>بتاريخ ' + ymdToDmy_(p.d) + ' • آخر ميعاد ' + ymdToDmy_(p.dl) + '</small>' + (p.ret >= 1 ? '<small>رجع منها ' + fmt(Math.round(p.ret)) + '</small>' : '') + '<small class="cpS">' + st[1] + '</small>' + (gdIn_(p) ? '' : '<span class="cpT">بره حساب الذهب</span>') + '</div><div class="cpV"><span dir="ltr">' + fmt(Math.round(nv)) + '</span><i>مدفوع ' + fmt(Math.round(p.s)) + '</i></div></div>';
+      }).join('') + '<button type="button" class="ghost" style="width:100%; margin-top:6px;" onclick="cpOpen_(gd_.one.c, gd_.one.n)">🧾 كل فواتيره اتسدّدت إمتى</button>' + gdNote_();
+  }
+  function gdSub_(){ const o = gd_.o; return 'فواتير ' + ymdToDmy_(o.d1) + ' — ' + ymdToDmy_(o.d2) + ' • السداد ' + o.days + ' يوم والأفران ' + o.ov + (gd_.rep ? ' • ' + gd_.rep : ''); }
+  function gdXl_(){
+    const L = gd_.view, sum = function(k){ return Math.round(L.reduce(function(t, x){ return t + x[k]; }, 0)); }, P = [];
+    L.forEach(function(x){ x.p.forEach(function(p){ const l = gdLeft_(p); P.push([x.n, x.c, p.f, ymdToDmy_(p.d), p.t === 'o' ? 'أفران' : 'باقي الأصناف', p.v - p.ret, ymdToDmy_(p.dl), p.s, p.p || '', l >= 1 ? l : '', l < 1 ? '' : p.dl < gd_.d.today ? 'فات الميعاد' : 'في ميعاده']); }); });
+    xlExport_('ذهب ' + gd_.o.name, '🥇 ' + gd_.o.name, gdSub_(), [
+      { name: 'العملاء', cols: [['العميل', 34], ['الكود', 10], ['المندوب', 16], ['اشترى', 15, XL_MONEY_], ['مدفوع في ميعاده', 16, XL_MONEY_], ['شيكات لسه', 14, XL_MONEY_], ['لسه في ميعاده', 15, XL_MONEY_], ['فاته الميعاد', 14, XL_MONEY_], ['المستحق', 24], ['لو كمّل', 24], ['أقرب ميعاد', 13], ['مدة خاصة', 26]],
+        rows: L.map(function(x){ return [x.n, x.c, x.r, x.buy, x.s, x.pend || '', x.left || '', x.lost || '', x.gt, x.max, x.dl ? ymdToDmy_(x.dl) : '', x.x ? x.x.days + ' يوم والأفران ' + x.x.ov + (x.x.note ? ' — ' + x.x.note : '') : '']; }), total: ['الإجمالي', '', '', sum('buy'), sum('s'), sum('pend'), sum('left'), sum('lost'), gdTot_(L), '', '', ''] },
+      { name: 'الفواتير', cols: [['العميل', 34], ['الكود', 10], ['الفاتورة', 18], ['التاريخ', 13], ['الجزء', 14], ['المبلغ', 15, XL_MONEY_], ['آخر ميعاد', 13], ['مدفوع في ميعاده', 16, XL_MONEY_], ['شيكات لسه', 14, XL_MONEY_], ['الباقي', 14, XL_MONEY_], ['حالة الباقي', 14]], rows: P }]);
+  }
+  function gdPdf_(){
+    const L = gd_.view, sum = function(k){ return fmt(Math.round(L.reduce(function(t, x){ return t + x[k]; }, 0))); }, z = function(v){ return v >= 1 ? fmt(Math.round(v)) : ''; };
+    const x = { t: 'عرض الذهب', who: gd_.o.name, sub: gdSub_(), cls: 'gold', foot: 'محسوبة: الأقدم يتسدّد الأول • الشيك بتاريخ استحقاقه', head: ['م', 'العميل', 'اشترى', 'مدفوع في ميعاده', 'لسه في ميعاده', 'فاته', 'المستحق'],
+      rows: L.map(function(c, i){ return [i + 1, c.n + (c.x ? ' (مدة خاصة ' + c.x.days + ' يوم)' : ''), fmt(Math.round(c.buy)), z(c.s), z(c.left + c.pend), z(c.lost), c.gt]; }), tot: ['', 'الإجمالي', sum('buy'), sum('s'), fmt(Math.round(L.reduce(function(t, c){ return t + c.left + c.pend; }, 0))), sum('lost'), gdTot_(L)] };
+    const file = ('ذهب ' + gd_.o.name).replace(/[\\\/:*?"<>|]/g, ' ') + ' ' + ymd_(new Date()) + '.pdf';
+    showLoading(true);
+    return Promise.all([ensureHtml2CanvasLoaded_(), ensureJsPdfLoaded_()]).then(function(){ return ccPdfBlob_(x); })
+      .then(function(b){ showLoading(false); return shareOrDownload_(b, file, 'share'); })
+      .catch(function(e){ showLoading(false); onError(e); });
+  }
+
   // ================== 💵 تحصيلات العملاء (المدير): النقدي والشيكات المحصّلة لكل عميل من سيستم الشركة ==================
   var cc_ = { d: null, mem: {}, who: '', per: 'm', ym: '', yr: '', first: '2026-01', from: '', to: '', rep: '', sec: '', q: '', sort: 'top', lim: 100, view: [], one: null, seq: 0 };
   const CC_PER_ = { m: '📅 بالشهر', y: '🗓 بالسنة', x: 'من يوم ليوم' };

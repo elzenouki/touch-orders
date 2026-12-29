@@ -9,6 +9,15 @@ create table if not exists public.gold_offers (
 alter table public.gold_offers enable row level security;
 revoke all on public.gold_offers from anon, authenticated;
 
+-- مدة سداد خاصة لعميل في عرض معيّن (بدل مدة العرض)
+create table if not exists public.gold_extra (
+  offer_id bigint not null references public.gold_offers(id), acct text not null,
+  days int not null, ov_days int not null, note text not null default '',
+  updated_at timestamptz not null default now(), updated_by text, primary key (offer_id, acct)
+);
+alter table public.gold_extra enable row level security;
+revoke all on public.gold_extra from anon, authenticated;
+
 -- أجزاء فواتير العرض (o = أفران / r = باقي الأصناف) والمدفوع منها في ميعاده
 -- الدفع: الأقدم الأول، وجوه العرض اللي ميعاده أقرب. الشيك بتاريخ استحقاقه. مرتجع أصناف العرض بينقص من المبلغ ومش بيتحسب دفع
 create or replace function erp.gold_calc(oid bigint, sc text[])
@@ -32,7 +41,7 @@ language sql stable security definer set search_path to 'public' as $function$
   ), ol as materialized (
     select l.* from l cross join o where l.jv > 0 and l.v > 0 and l.d between o.d1 and o.d2
   ), rl as materialized (
-    select l.f, l.a, l.c, -l.v v, sum(-l.v) over (partition by l.a, l.c) t from l cross join o where l.jv < 0 and l.v < 0 and l.d between o.d1 and o.d2 + greatest(o.days, o.ov_days)
+    select l.f, l.a, l.c, -l.v v, sum(-l.v) over (partition by l.a, l.c) t from l cross join o left join public.gold_extra e on e.offer_id = o.id and e.acct = l.a where l.jv < 0 and l.v < 0 and l.d between o.d1 and o.d2 + greatest(o.days, o.ov_days, e.days, e.ov_days)
   ), rd as materialized (  -- المرتجع بيتشال من آخر فاتورة فيها الصنف
     select ol.*, least(ol.v, greatest(0, coalesce(rt.t, 0) - coalesce(sum(ol.v) over (partition by ol.a, ol.c order by ol.d desc, ol.f desc rows between unbounded preceding and 1 preceding), 0))) red
       from ol left join (select distinct a, c, t from rl) rt using (a, c)
@@ -58,7 +67,7 @@ language sql stable security definer set search_path to 'public' as $function$
   ), bs as materialized (  -- اللي عليه قبل العرض
     select acc.a, coalesce(bl.cl - coalesce(js.s, 0) + coalesce(cs.s, 0), 0) + coalesce(js.p, 0) b from acc left join bl using (a) left join js using (a) left join cs using (a)
   ), q as materialized (
-    select pt.*, pt.v - pt.ret nv, pt.d + case pt.pt when 'o' then o.ov_days else o.days end dl from pt cross join o
+    select pt.*, pt.v - pt.ret nv, pt.d + case pt.pt when 'o' then coalesce(e.ov_days, o.ov_days) else coalesce(e.days, o.days) end dl from pt cross join o left join public.gold_extra e on e.offer_id = o.id and e.acct = pt.a  -- مدة خاصة للعميل
   ), z as materialized (
     select q.*, bs.b + coalesce(sum(q.nv) over (partition by q.a order by q.dl, q.d, q.f, q.pt rows between unbounded preceding and 1 preceding), 0) b0 from q join bs using (a)
   ), g as (
@@ -89,13 +98,23 @@ begin
   elsif act = 'report' then
     if not exists (select 1 from gold_offers g where g.id = i and g.active) then return jsonb_build_object('ok', false, 'error', 'العرض ده مش موجود'); end if;
     select jsonb_build_object('today', biz_today(), 'rows', coalesce(jsonb_agg(x.j), '[]')) into res from (
-      select jsonb_build_object('c', c.a, 'n', max(c.nm), 'r', max(c.rp), 'p', jsonb_agg(jsonb_build_object('f', c.f, 'd', c.d, 't', c.pt, 'v', c.v, 'ret', c.ret, 'dl', c.dl, 's', c.sure, 'p', c.pend, 'l', c.late) order by c.d desc, c.f desc, c.pt)) j
+      select jsonb_build_object('c', c.a, 'n', max(c.nm), 'r', max(c.rp), 'x', (select jsonb_build_object('days', e.days, 'ov', e.ov_days, 'note', e.note, 'by', e.updated_by) from gold_extra e where e.offer_id = i and e.acct = c.a), 'p', jsonb_agg(jsonb_build_object('f', c.f, 'd', c.d, 't', c.pt, 'v', c.v, 'ret', c.ret, 'dl', c.dl, 's', c.sure, 'p', c.pend, 'l', c.late) order by c.d desc, c.f desc, c.pt)) j
         from erp.gold_calc(i, sc) c group by c.a) x;
     return jsonb_build_object('ok', true, 'result', res);
   end if;
   if sc is not null then return jsonb_build_object('ok', false, 'error', 'تعديل العروض لصاحب الحساب بس'); end if;
   if act = 'del' then
     update gold_offers g set active = false, updated_at = now(), updated_by = u->>'name' where g.id = i;
+    return jsonb_build_object('ok', true, 'result', true);
+  elsif act = 'extra' then
+    if btrim(coalesce(args->>'acct', '')) = '' or not exists (select 1 from gold_offers g where g.id = i and g.active) then return jsonb_build_object('ok', false, 'error', 'العرض ده مش موجود'); end if;
+    if coalesce((args->>'clear')::boolean, false) then
+      delete from gold_extra e where e.offer_id = i and e.acct = btrim(args->>'acct');
+      return jsonb_build_object('ok', true, 'result', true);
+    end if;
+    if coalesce((args->>'days')::int, 0) not between 1 and 365 or coalesce((args->>'ov')::int, 0) not between 1 and 365 then return jsonb_build_object('ok', false, 'error', 'المدة لازم تكون من 1 لـ 365 يوم'); end if;
+    insert into gold_extra (offer_id, acct, days, ov_days, note, updated_by) values (i, btrim(args->>'acct'), (args->>'days')::int, (args->>'ov')::int, left(btrim(coalesce(args->>'note', '')), 120), u->>'name')
+      on conflict (offer_id, acct) do update set days = excluded.days, ov_days = excluded.ov_days, note = excluded.note, updated_at = now(), updated_by = excluded.updated_by;
     return jsonb_build_object('ok', true, 'result', true);
   elsif act = 'save' then
     if btrim(coalesce(args->>'name', '')) = '' then return jsonb_build_object('ok', false, 'error', 'اكتب اسم العرض'); end if;
