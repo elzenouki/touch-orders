@@ -1724,6 +1724,13 @@
   .csRow small{grid-column:1 / -1; color:var(--omut); font-size:11.5px;}
   .csRow.zero{opacity:.55;}
   .csaChips{margin-bottom:2px;} .csaChips button{height:32px; font-size:12.5px; padding:0 12px;}
+  .wBox{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;}
+  .wBox button{border:1.5px solid var(--border); background:var(--card); color:inherit; border-radius:12px; padding:9px 6px; font:inherit; font-weight:800; min-width:0;}
+  .wBox button.on{background:var(--green); border-color:var(--green); color:#fff;}
+  .wBox small{display:block; font-weight:600; font-size:.82em; opacity:.85; margin-top:2px;}
+  .wPick{width:22px; height:22px; flex:none; margin:0 0 0 10px; accent-color:var(--green);}
+  .wMvBar{position:sticky; bottom:calc(92px + env(safe-area-inset-bottom)); z-index:5; display:grid; grid-template-columns:1fr auto; gap:8px; margin-top:10px;}
+  .wMvBar button{margin:0; width:auto;}
   .csaRow{display:grid; grid-template-columns:28px 1fr auto; gap:2px 8px; align-items:center; width:100%; text-align:right; background:#fff; border:1px solid var(--oline); border-radius:12px; padding:9px 10px; margin-bottom:6px; font-family:inherit; cursor:pointer;}
   .csaRow .rk{grid-row:1 / span 2; font-weight:800; color:var(--omut); font-size:13px; text-align:center;}
   .csaRow b{color:var(--o3); font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
@@ -3197,7 +3204,7 @@
   // ================================================================
   //                 TOUCH EL ZENOUKI — منطق التطبيق
   // ================================================================
-  const APP_VERSION_ = 'v1.54.0';
+  const APP_VERSION_ = 'v1.55.0';
   const OWNER_EMAIL_ = 'm.s.e.m.eyg@gmail.com';
   const FAR_METERS_ = 300;
   const VISIT_NOTES_MIN_ = 5;            // أقل طول لـ "إيه اللي اتعمل في الزيارة" — نفس السيرفر
@@ -5836,7 +5843,7 @@
   const EXP_KINDS_ = ['إكرامية', 'فندق', 'سيارة وبنزين', 'مواصلات', 'أكل', 'أخرى'];
   const EXP_ICONS_ = { 'إكرامية': '🎁', 'فندق': '🏨', 'سيارة وبنزين': '🚗', 'مواصلات': '🚌', 'أكل': '🍽', 'أخرى': '📝' };
   const EXP_QUEUE_KEY_ = 'tf_exp_queue';
-  var wal_ = { rep: '', w: null };
+  var wal_ = { rep: '', w: null, box: 1, mv: null }; // box = الحافظة المفتوحة المعروضة (1 أو 2)، mv = وضع النقل
   function expQueueGet_(){ try{ return JSON.parse(localStorage.getItem(EXP_QUEUE_KEY_) || '[]'); }catch(e){ return []; } }
   function expQueueSet_(q){ try{ localStorage.setItem(EXP_QUEUE_KEY_, JSON.stringify(q)); }catch(e){} }
   var expFlushing_ = false;
@@ -5862,6 +5869,7 @@
   window.addEventListener('online', function(){ flushExpQueue_(); });
 
   function openWallet_(){
+    wal_.box = 1; wal_.mv = null;
     setTitle_(state.isAdmin ? 'حوافظ المناديب' : 'حافظتي', 'التحصيل والإكراميات والمصروفات');
     setView('viewWallet');
     document.getElementById('wRepWrap').hidden = !state.isAdmin;
@@ -5894,6 +5902,8 @@
   function walletRep_(){ return state.isAdmin ? document.getElementById('wRep').value : ''; }
   function loadWallet_(){
     const rep = walletRep_();
+    if(rep !== wal_.asked){ wal_.asked = rep; wal_.box = 1; }
+    wal_.mv = null;
     const out = document.getElementById('walletOut');
     out.innerHTML = '<div class="empty">جاري التحميل...</div>';
     // آخر طلب بس هو اللي يتعرض (لو اتغير الاختيار بسرعة، الرد القديم مايغطيش على الجديد)
@@ -5904,8 +5914,8 @@
       return;
     }
     if(rep) fetchSignature_(rep).catch(function(){});
-    Promise.all([callApi('getWallet', [state.auth, rep, '']), callApi('listWallets', [state.auth, rep])])
-      .then(function(x){ if(my !== wal_.seq) return; wal_.rep = rep; wal_.w = x[0]; renderWallet_(x[0], x[1]); })
+    Promise.all([callApi('getWallet', [state.auth, rep, '', String(wal_.box)]), callApi('listWallets', [state.auth, rep])])
+      .then(function(x){ if(my !== wal_.seq) return; wal_.rep = rep; wal_.w = x[0]; wal_.lst = x[1]; renderWallet_(x[0], x[1]); })
       .catch(fail);
   }
   function wTile_(val, lbl, cls){ return '<div class="tile' + (cls ? ' ' + cls : '') + '"><b>' + val + '</b><span>' + lbl + '</span></div>'; }
@@ -5934,29 +5944,71 @@
         (state.isAdmin && (!showRep || list.findIndex(function(x){ return x.rep === w.rep; }) === i) ? '<button onclick="reopenWallet_(' + w.id + ', ' + w.serial + ')">↺ فك</button>' : '') + '</span></div>';
     }).join('');
   }
+  // ---------- حافظتين مفتوحين في نفس الوقت + النقل بينهم ----------
+  function walBox_(b){ if(b === wal_.box) return; wal_.box = b; loadWallet_(); }
+  function walBoxesHtml_(w){
+    if(!w.boxes) return '';
+    return '<div class="wBox">' + w.boxes.map(function(b){
+      return '<button type="button" class="' + (b.box === wal_.box ? 'on' : '') + '" onclick="walBox_(' + b.box + ')">💼 حافظة ' + b.box + '<small>' + (b.n ? fmt(b.collected) + ' ج • ' + b.n + ' حركة' : 'فاضية') + '</small></button>';
+    }).join('') + '</div>';
+  }
+  function walPick_(kind, id){
+    return wal_.mv ? '<input type="checkbox" class="wPick" data-k="' + kind + '" value="' + escapeHtml(id) + '" onchange="walMvSync_()" aria-label="اختار للنقل">' : '';
+  }
+  function walMv_(on){ wal_.mv = on; renderWallet_(wal_.w, wal_.lst); if(on) walMvSync_(); }
+  function walMvAll_(){
+    const L = Array.from(document.querySelectorAll('#walletOut .wPick')), on = L.some(function(c){ return !c.checked; });
+    L.forEach(function(c){ c.checked = on; }); walMvSync_();
+  }
+  function walMvSync_(){
+    const L = Array.from(document.querySelectorAll('#walletOut .wPick:checked')), b = document.getElementById('wMvGo');
+    const ids = function(k){ return L.filter(function(c){ return c.dataset.k === k; }).map(function(c){ return c.value; }); };
+    wal_.mv = { pays: ids('p'), exps: ids('e') };
+    const sum = wal_.w.payments.reduce(function(a, p){ return a + (wal_.mv.pays.indexOf(p.paymentId) !== -1 ? Number(p.amount) || 0 : 0); }, 0);
+    b.disabled = !L.length;
+    b.textContent = L.length ? '↔ انقل ' + L.length + ' لحافظة ' + (3 - wal_.box) + (sum ? ' — تحصيل ' + fmt(sum) + ' ج' : '') : 'علّم على اللي هتنقله';
+  }
+  async function walMvGo_(){
+    const to = 3 - wal_.box, m = wal_.mv, b = document.getElementById('wMvGo');
+    if(!m || !(m.pays.length + m.exps.length)) return;
+    b.disabled = true;
+    try{
+      showLoading(true);
+      await callApi('moveWallet', [state.auth, { rep: wal_.rep, to: String(to), pays: m.pays, exps: m.exps }]);
+      showLoading(false);
+      toast_('✔ اتنقل ' + (m.pays.length + m.exps.length) + ' لحافظة ' + to);
+      loadWallet_();
+    }catch(err){ b.disabled = false; onError(err); }
+  }
   function renderWallet_(w, lst){
     const t = w.totals;
     const pend = expQueueGet_().filter(function(x){ return state.auth && x.email === state.auth.email && (!x.p.rep || x.p.rep === wal_.rep); });
-    let h = '<div class="note" style="margin-bottom:10px;">' + (w.payments.length || w.expenses.length ? 'من ' + escapeHtml(w.from) + (w.to !== w.from ? ' لـ ' + escapeHtml(w.to) : '') : 'الحافظة لسه فاضية') +
-      ' — كل اللي اتحصّل واتصرف من آخر تقفيل' + ' — <b>' + escapeHtml(w.rep || (state.user && state.user.name) || '') + '</b>' + '</div>';
+    let h = walBoxesHtml_(w) + '<div class="note" style="margin-bottom:10px;">' + (w.payments.length || w.expenses.length ? 'من ' + escapeHtml(w.from) + (w.to !== w.from ? ' لـ ' + escapeHtml(w.to) : '') : 'الحافظة لسه فاضية') +
+      (wal_.box === 2 ? ' — اللي نقلته أو سجّلته في حافظة 2' : ' — كل تحصيل جديد بينزل هنا لوحده') + ' — <b>' + escapeHtml(w.rep || (state.user && state.user.name) || '') + '</b>' + '</div>';
     h += '<div class="tiles">' + wTile_(fmt(t.cash), 'نقدي', 'gold') + wTile_(fmt(t.cheques), 'شيكات') + wTile_(fmt(t.transfers), 'تحويلات') +
       wTile_(fmt(t.collected), 'إجمالي التحصيل', 'green') + wTile_(fmt(t.expenses), 'مصروفات وإكراميات', 'red') + wTile_(fmt(t.netCash), 'صافي النقدي', t.netCash < 0 ? 'red' : 'green') + '</div>';
     h += '<button class="primary" onclick="openExpenseSheet_({})">＋ إكرامية / مصروف</button>';
+    if(w.boxes && (w.payments.length || w.expenses.length)) h += wal_.mv ? '<button type="button" class="ghost" style="width:100%; margin-top:8px;" onclick="walMvAll_()">☑ علّم على الكل / شيل الكل</button>'
+      : '<button type="button" class="ghost" id="wMvB" style="width:100%; margin-top:8px;" onclick="walMv_(true)">↔ انقل تحصيلات لحافظة ' + (3 - wal_.box) + '</button>';
     if(pend.length) h += '<div class="queueBar" style="margin-top:10px;"><span>⏳ ' + pend.length + ' مصروف مستني النت — هيتبعت لوحده</span></div>';
     h += '<div class="card" style="margin-top:12px;"><div class="cardTitle">💸 الإكراميات والمصروفات (' + w.expenses.length + ')</div>' + (w.expenses.length ? w.expenses.map(function(e){
-      return '<div class="listRow"><div class="lMain"><div class="lName">' + (EXP_ICONS_[e.kind] || '') + ' ' + escapeHtml(e.kind) + (e.customerName ? ' — ' + escapeHtml(e.customerName) : '') + '</div>' +
+      return '<div class="listRow">' + walPick_('e', e.id) + '<div class="lMain"><div class="lName">' + (EXP_ICONS_[e.kind] || '') + ' ' + escapeHtml(e.kind) + (e.customerName ? ' — ' + escapeHtml(e.customerName) : '') + '</div>' +
         '<div class="lSub">' + escapeHtml([e.date, e.notes].filter(Boolean).join(' • ')) + '</div></div>' +
         '<span class="lNum" style="color:var(--red); font-weight:900; direction:ltr;">' + fmt(e.amount) + '</span>' +
-        (w.open ? '<button type="button" class="rm" onclick="deleteExpense_(\'' + escapeHtml(e.id) + '\')">✕</button>' : '') + '</div>';
+        (w.open && !wal_.mv ? '<button type="button" class="rm" onclick="deleteExpense_(\'' + escapeHtml(e.id) + '\')">✕</button>' : '') + '</div>';
     }).join('') : '<div class="empty">مفيش مصروفات</div>') + '</div>';
     h += '<div class="card"><div class="cardTitle">💵 التحصيلات (' + w.payments.length + ')</div>' + (w.payments.length ? w.payments.map(function(p){
-      return '<div class="listRow"><div class="lMain"><div class="lName">' + escapeHtml(p.customerName) + ' <span class="oCode">' + escapeHtml(p.customerCode) + '</span></div>' +
+      return '<div class="listRow">' + walPick_('p', p.paymentId) + '<div class="lMain"><div class="lName">' + escapeHtml(p.customerName) + ' <span class="oCode">' + escapeHtml(p.customerCode) + '</span></div>' +
         '<div class="lSub">' + escapeHtml([p.date, p.method + (p.chequeDate ? ' (استحقاق ' + p.chequeDate + ')' : ''), p.remote ? '📞 من غير زيارة' : '', p.notes].filter(Boolean).join(' • ')) + '</div></div>' +
         '<span class="lNum" style="color:var(--gold-d); font-weight:900; direction:ltr;">' + fmt(p.amount) + '</span></div>';
     }).join('') : '<div class="empty">مفيش تحصيل</div>') + '</div>';
+    if(wal_.mv){
+      document.getElementById('walletOut').innerHTML = h + '<div class="wMvBar"><button type="button" class="finalize" id="wMvGo" onclick="walMvGo_()"></button><button type="button" class="ghost" onclick="walMv_(null)">إلغاء</button></div>';
+      return;
+    }
     h += '<div class="walletBtns"><button class="ghost" onclick="previewWallet_(wal_.w)">👁 معاينة</button>' +
       '<button class="finalize" onclick="closeWallet_()">🔒 تقفيل ومشاركة PDF</button></div>' +
-      '<div class="note" style="margin-top:8px;">"تقفيل ومشاركة" لما المندوب يسلّم في الشركة: الحافظة بتاخد رقم مسلسل وبيطلعلك PDF تبعته واتساب أو تطبعه، واللي بعد كده بيبدأ في حافظة جديدة.</div>';
+      '<div class="note" style="margin-top:8px;">"تقفيل ومشاركة" لما المندوب يسلّم في الشركة: الحافظة بتاخد رقم مسلسل وبيطلعلك PDF تبعته واتساب أو تطبعه، واللي بعد كده بيبدأ في حافظة جديدة. الحافظة التانية بتفضل مفتوحة زي ما هي.</div>';
     h += walletHistHtml_(lst.closed, false);
     document.getElementById('walletOut').innerHTML = h;
   }
@@ -5965,12 +6017,12 @@
     if(!w) return;
     if(!w.payments.length && !w.expenses.length){ showAlertModal_('الحافظة فاضية — مفيش تحصيل ولا مصروفات', 'error'); return; }
     const t = w.totals;
-    const ok = await confirmModal_('تقفيل حافظة <b>' + escapeHtml(w.rep) + '</b>:<br>تحصيل <b>' + fmt(t.collected) + '</b> ج — مصروفات <b>' + fmt(t.expenses) + '</b> ج<br>' +
+    const ok = await confirmModal_('تقفيل <b>حافظة ' + wal_.box + '</b> — <b>' + escapeHtml(w.rep) + '</b>:<br>تحصيل <b>' + fmt(t.collected) + '</b> ج — مصروفات <b>' + fmt(t.expenses) + '</b> ج<br>' +
       'صافي النقدي المطلوب تسليمه: <b>' + fmt(t.netCash) + '</b> ج<br><br>بعد التقفيل الحافظة بتاخد رقم ومش هينفع تتعدل. متأكد؟', '🔒 قفّل وابعت', 'رجوع');
     if(!ok) return;
     try{
       showLoading(true);
-      const r = await callApi('closeWallet', [state.auth, wal_.rep]);
+      const r = await callApi('closeWallet', [state.auth, wal_.rep, String(w.box || '')]);
       showLoading(false);
       showMsg('اتقفلت حافظة رقم ' + r.serial + ' ✔', 'success');
       loadWallet_();
@@ -6051,6 +6103,7 @@
     if(!(amount > 0)){ showMsg('اكتب المبلغ', 'error'); document.getElementById('expAmount').focus(); return; }
     if(exp_.kind === 'أخرى' && !notes){ showMsg('اكتب المصروف ده كان إيه', 'error'); return; }
     const p = { kind: exp_.kind, amount: amount, customerCode: exp_.kind === 'إكرامية' ? cust : '', notes: notes, date: document.getElementById('expDate').value !== document.getElementById('expDate').defaultValue ? document.getElementById('expDate').value : '', rep: exp_.rep };
+    if(state.screen === 'wallet' && wal_.box === 2) p.box = '2'; // بيتسجّل في الحافظة اللي قدامه
     const req = genRequestId_();
     const btn = document.getElementById('expSave');
     btn.disabled = true;
@@ -6079,7 +6132,7 @@
   const USAGE_NAMES_ = { logLocations: 'تسجيل الموقع', bootstrapRep: 'فتح التطبيق', bootstrapHome: 'فتح الرئيسية', submitVisit: 'تسجيل زيارة',
     getShelfData: 'عد الرف', listMyOrders: 'سجل زياراتي', getDayReport: 'تقرير اليوم', getReport: 'التقارير', getReportList: 'قايمة التقارير',
     getLiveLocations: 'المناديب دلوقتي', getMapDay: 'خريطة اليوم', getUnvisited: 'تجار ماتزاروش', getItemsReport: 'الأصناف المطلوبة',
-    listWallets: 'الحوافظ', getWallet: 'الحافظة', addExpense: 'إكرامية/مصروف', deleteExpense: 'مسح مصروف', closeWallet: 'تقفيل حافظة',
+    listWallets: 'الحوافظ', getWallet: 'الحافظة', addExpense: 'إكرامية/مصروف', deleteExpense: 'مسح مصروف', closeWallet: 'تقفيل حافظة', moveWallet: 'نقل بين حافظتين',
     reopenWallet: 'فك تقفيل', addCustomer: 'عميل جديد', getVisitDetail: 'تفاصيل زيارة', exportOrders: 'تصدير', exportBatch: 'تصدير',
     transferOrders: 'تحويل للسيستم', listTransferBatches: 'دفعات التحويل', listReps: 'المناديب', listRepNames: 'أسماء المناديب',
     getRepSignature: 'جلب التوقيع', saveMySignature: 'حفظ التوقيع' };
